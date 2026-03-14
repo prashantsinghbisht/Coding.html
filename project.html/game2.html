@@ -1,0 +1,1377 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Open World 2D — GBA Style Full Edition</title>
+  <style>
+    :root {
+      --bg: #0a0f18;
+      --hud-h: 88px;
+      /* bigger top HUD */
+      --dock-h: 64px;
+      /* bottom dock (buttons) */
+      --ui-glass: rgba(10, 14, 20, 0.64);
+      --ui-border: rgba(255, 255, 255, 0.08);
+      --ui-text: #e9f2f8;
+      --accent: #74c0ff;
+      --accent-2: #ffd86b;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--ui-text);
+      font-family: Inter, system-ui, "Segoe UI", Roboto, Arial
+    }
+
+    body {
+      overflow: hidden
+    }
+
+    /* canvas holder (we upscale for GBA/pixel look) */
+    #stage {
+      position: absolute;
+      inset: var(--hud-h) 0 var(--dock-h) 0;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #0a101a, #081018)
+    }
+
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+      outline: none;
+      width: 100%;
+      height: 100%
+    }
+
+    /* FULL-SCREEN HUD (top) */
+    #hud {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: var(--hud-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      box-sizing: border-box;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+      border-bottom: 1px solid var(--ui-border);
+    }
+
+    #hud-left {
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--ui-border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    kbd {
+      background: #0b1118;
+      border-radius: 4px;
+      padding: 3px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      color: #cfe4ff
+    }
+
+    #quest {
+      color: #dfffd1
+    }
+
+    #hint {
+      opacity: 0.9
+    }
+
+    #debug {
+      font: 12px/1.2 ui-monospace, monospace;
+      color: #bcd;
+      opacity: 0.95;
+      margin-left: 8px;
+      min-width: 220px;
+      text-align: right
+    }
+
+    /* BIG minimap */
+    #map-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    #minimap {
+      width: 240px;
+      height: 144px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--ui-border);
+      overflow: hidden
+    }
+
+    /* bottom dock (buttons) */
+    #dock {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--dock-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      box-sizing: border-box;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.05));
+      border-top: 1px solid var(--ui-border)
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--ui-border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--ui-text);
+      font-size: 14px
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.12)
+    }
+
+    .btn.small {
+      padding: 6px 10px;
+      font-size: 13px
+    }
+
+    #dock-left {
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    #dock-right {
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    #fps {
+      font: 12px ui-monospace, monospace;
+      color: #9ac7ff;
+      opacity: 0.9
+    }
+
+    /* panel overlay window (toggleable) */
+    .panel {
+      position: absolute;
+      right: 14px;
+      top: calc(var(--hud-h) + 14px);
+      min-width: 280px;
+      max-width: 340px;
+      background: var(--ui-glass);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--ui-border);
+      border-radius: 10px;
+      padding: 10px;
+      display: none
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 6px 0
+    }
+
+    .label {
+      opacity: 0.9
+    }
+
+    .meter {
+      height: 8px;
+      background: #0a1218;
+      border: 1px solid var(--ui-border);
+      border-radius: 999px;
+      overflow: hidden;
+      flex: 1
+    }
+
+    .fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #7bffcc)
+    }
+
+    .tag {
+      font: 11px ui-monospace, monospace;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--ui-border);
+      padding: 2px 6px;
+      border-radius: 999px
+    }
+  </style>
+</head>
+
+<body>
+  <div id="hud">
+    <div id="hud-left">
+      <div class="pill">Move <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Arrows</div>
+      <div class="pill">Sprint <kbd>Shift</kbd></div>
+      <div class="pill">Interact <kbd>E</kbd> • Pickup <kbd>F</kbd></div>
+      <div id="quest" class="pill">Quest: —</div>
+      <div id="hint" class="pill">Talk to people (<kbd>E</kbd>), collect flowers, cross bridges, explore interiors.
+      </div>
+      <div id="debug" class="pill">loading…</div>
+    </div>
+    <div id="map-wrap">
+      <div id="minimap" title="Minimap (white = you)"></div>
+    </div>
+  </div>
+
+  <div id="stage"><canvas id="game" tabindex="0" aria-label="Game canvas"></canvas></div>
+
+  <div id="dock">
+    <div id="dock-left">
+      <button class="btn small" id="saveBtn">Save</button>
+      <button class="btn small" id="loadBtn">Load</button>
+      <button class="btn small" id="resetBtn">Reset</button>
+      <button class="btn small" id="panelBtn">Stats</button>
+    </div>
+    <div id="dock-right">
+      <span id="fps" class="tag">FPS: —</span>
+      <span class="tag">GBA Style</span>
+    </div>
+  </div>
+
+  <div id="panel" class="panel">
+    <div class="row"><span class="label">Flowers</span><span class="tag" id="uiFlowers">0</span></div>
+    <div class="row"><span class="label">NPCs Outside</span><span class="tag" id="uiNPCs">0</span></div>
+    <div class="row"><span class="label">Time of Day</span>
+      <div class="meter">
+        <div id="dayFill" class="fill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="row"><span class="label">Biome</span><span class="tag" id="uiBiome">—</span></div>
+    <div class="row"><span class="label">Quest</span><span class="tag" id="uiQuest">—</span></div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       Open World 2D — GBA Style Full Edition
+       - low-res internal buffer upscaled for crisp pixels
+       - improved physics + animations + AI
+       - multi-biome world, big river + bridges
+       - interior system w/ furniture and NPCs
+       - quests, collectibles, minimap, save/load
+       ========================================================================= */
+
+    /* ---------------- Canvas & Pixel Buffer ---------------- */
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let DPR = 1;
+
+    // Internal “GBA-ish” resolution (low), then upscale to fit
+    const INTERNAL_W = 320;  // base GBA: 240x160, we use slightly larger
+    const INTERNAL_H = 180;
+    const pbuf = document.createElement('canvas');
+    pbuf.width = INTERNAL_W; pbuf.height = INTERNAL_H;
+    const pctx = pbuf.getContext('2d', { alpha: false });
+    pctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = false;
+
+    function resize() {
+      const w = document.getElementById('stage').clientWidth;
+      const h = document.getElementById('stage').clientHeight;
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(w * DPR);
+      canvas.height = Math.floor(h * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    addEventListener('resize', resize);
+    new ResizeObserver(resize).observe(document.getElementById('stage'));
+    resize();
+
+    /* ---------------- Input (with guaranteed movement) ---------------- */
+    const keys = Object.create(null);
+    let anyKeyPressed = false;
+
+    function setKey(e, down) {
+      const k = e.key.toLowerCase();
+      const specials = ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '];
+      if (specials.includes(e.key.toLowerCase()) || specials.includes(e.key)) e.preventDefault();
+      keys[k] = down;
+      anyKeyPressed = true;
+    }
+    addEventListener('keydown', e => setKey(e, true), { passive: false });
+    addEventListener('keyup', e => setKey(e, false), { passive: false });
+    canvas.addEventListener('mousedown', () => canvas.focus());
+    canvas.addEventListener('touchstart', () => canvas.focus(), { passive: true });
+
+    /* ---------------- Audio (only after first key press) ---------------- */
+    let audioReady = false;
+    let audioCtx, blip;
+    function initAudio() {
+      if (audioReady) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      function mkBlip(freq = 600, dur = 0.12) {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square'; o.frequency.value = freq;
+        g.gain.value = 0.0001;
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start();
+        g.gain.exponentialRampToValueAtTime(0.05, audioCtx.currentTime + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        o.stop(audioCtx.currentTime + dur + 0.02);
+      }
+      blip = mkBlip;
+      audioReady = true;
+    }
+    addEventListener('keydown', initAudio, { once: true });
+
+    /* ---------------- World / Tiles ---------------- */
+    const TILE = 16;                   // internal pixels per tile (GBA-scale)
+    const WORLD_W = 320;               // tiles
+    const WORLD_H = 220;
+
+    const TILE_ID = {
+      GRASS: 0, FLOWER: 1, PATH: 2, TREE: 3, WATER: 4, BRIDGE: 5,
+      HOUSE: 6, DOOR: 7, ROCK: 8, SAND: 9, MOUNTAIN: 10, HILL: 11,
+      GARDEN: 12, CITY: 13, OFFICE: 14, SHOP: 15, APT: 16, ROAD: 17
+    };
+    const SOLID = new Set([TILE_ID.TREE, TILE_ID.ROCK, TILE_ID.MOUNTAIN, TILE_ID.HOUSE, TILE_ID.CITY, TILE_ID.OFFICE, TILE_ID.SHOP, TILE_ID.APT]);
+
+    // Interiors
+    const INT = { FLOOR: 100, WALL: 101, EXIT: 102, OBJ: 103 };
+    const INT_SOLID = new Set([INT.WALL, INT.OBJ]);
+
+    // Biome speed multipliers (physics)
+    const SPEED_MULT = {
+      [TILE_ID.GRASS]: 1.00, [TILE_ID.PATH]: 1.10, [TILE_ID.ROAD]: 1.15,
+      [TILE_ID.SAND]: 0.86, [TILE_ID.HILL]: 0.90, [TILE_ID.MOUNTAIN]: 0.0,
+      [TILE_ID.WATER]: 0.0, [TILE_ID.BRIDGE]: 1.0, [TILE_ID.GARDEN]: 0.95
+    };
+
+    /* ---------------- Utility ---------------- */
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    function RNG(seed = 1234567) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) }
+    function lerp(a, b, t) { return a + (b - a) * t }
+    function randRange(rng, a, b) { return a + (b - a) * rng() }
+    function chance(rng, p) { return rng() < p }
+
+    /* ---------------- Color Helpers (GBA-ish palette) ---------------- */
+    const PALETTE = {
+      grass: '#3aa657', grass2: '#2a8a46', dirt: '#a4743a', dirt2: '#8a5e2c',
+      water: '#2a63cf', waterDeep: '#194a9e', bridge: '#7a5533',
+      tree: '#1e6d39', trunk: '#5b3f23',
+      sand: '#c9ad67', rock: '#7f8690', flower: '#ffd1e6',
+      mountain: '#7b6d63', hill: '#5a8d5f',
+      house: '#dec6a8', wall: '#dbc9b9', roof: '#ac5a47', roof2: '#8c4031',
+      office: '#cbe0f5', city: '#c9ced6', shop: '#ffdcb4', apt: '#dfc0ff',
+      road: '#5c5b62', line: '#cdd3d9'
+    };
+    function shade(col, percent) { // hex (#rrggbb) to shade
+      const f = parseInt(col.slice(1), 16), t = percent < 0 ? 0 : 255, p = Math.abs(percent) / 100;
+      const R = f >> 16, G = f >> 8 & 0xff, B = f & 0xff;
+      return `rgb(${Math.round((t - R) * p) + R},${Math.round((t - G) * p) + G},${Math.round((t - B) * p) + B})`;
+    }
+
+    /* ---------------- World Data ---------------- */
+    let world = null;
+    let interior = null;
+    let inInterior = false;
+    let currentBuilding = null;
+    let lastExterior = { x: 0, y: 0, facing: 'down' };
+    let timeOfDay = 0.35;   // 0..1
+    let timeSpeed = 0.03;
+    let riverPhase = 0;
+
+    const buildings = []; // array of {type,x,y,w,h,doorFacing,color,id,inside:true}
+    const interiorNpcs = {}; // id -> array
+    const npcs = [];
+
+    /* ---------------- Entities ---------------- */
+    const player = {
+      x: 40 * TILE, y: 40 * TILE, w: 12, h: 12, r: 6,
+      vx: 0, vy: 0, maxSpeed: 60, accel: 390, friction: 0.88,
+      sprint: 1.35, facing: 'down', anim: 0, animFrame: 0,
+      color: '#ffd97a', inventory: { flowers: 0 }
+    };
+
+    function makeNPC(x, y, opts = {}) {
+      return {
+        id: 'npc_' + Math.floor(Math.random() * 1e9),
+        x, y, r: 6, w: 12, h: 12,
+        vx: 0, vy: 0, maxSpeed: randRange(Math.random, 30, 55),
+        accel: 250, friction: 0.90,
+        color: opts.color || (Math.random() < 0.5 ? '#ffb3b3' : '#cbe8ff'),
+        facing: 'down', anim: 0, animFrame: 0,
+        state: 'idle', timer: 0, target: null, path: null,
+        home: opts.home ?? null, job: opts.job ?? null, inside: false
+      }
+    }
+
+    /* ---------------- Camera ---------------- */
+    const cam = { x: 0, y: 0 };
+    function centerCamOn(x, y, maxW, maxH) {
+      const vw = INTERNAL_W, vh = INTERNAL_H;
+      cam.x = clamp(x - vw / 2, 0, Math.max(0, maxW - vw));
+      cam.y = clamp(y - vh / 2, 0, Math.max(0, maxH - vh));
+    }
+
+    /* ---------------- Pathfinding (A*) on exterior) ---------------- */
+    function isWalkable(tx, ty) {
+      if (tx < 0 || ty < 0 || tx >= world.w || ty >= world.h) return false;
+      const t = world.tiles[ty][tx];
+      if (t === TILE_ID.WATER) return false;
+      if (t === TILE_ID.MOUNTAIN) return false;
+      // structures are solid except doors, bridges allow
+      if (SOLID.has(t)) return false;
+      return true;
+    }
+    function neighbors4(tx, ty) { return [{ x: tx + 1, y: ty }, { x: tx - 1, y: ty }, { x: tx, y: ty + 1 }, { x: tx, y: ty - 1 }] }
+    function heuristic(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) }
+    function astar(start, goal, limit = 8000) {
+      const sKey = `${start.x},${start.y}`, gKey = `${goal.x},${goal.y}`;
+      const open = new Map(); const came = new Map(); const gScore = new Map();
+      open.set(sKey, { x: start.x, y: start.y, f: heuristic(start, goal) }); gScore.set(sKey, 0);
+      let iter = 0;
+      while (open.size && iter++ < limit) {
+        let curKey = null, cur = null, best = Infinity;
+        for (const [k, v] of open) { if (v.f < best) { best = v.f; curKey = k; cur = v; } }
+        if (!cur) break;
+        if (cur.x === goal.x && cur.y === goal.y) {
+          const path = []; let ck = curKey;
+          while (ck !== sKey) { const prev = came.get(ck); const [cx, cy] = ck.split(',').map(Number); path.push({ x: cx, y: cy }); ck = prev; }
+          path.reverse(); return path;
+        }
+        open.delete(curKey);
+        const curG = gScore.get(curKey);
+        for (const n of neighbors4(cur.x, cur.y)) {
+          if (!isWalkable(n.x, n.y) && !(n.x === goal.x && n.y === goal.y)) continue;
+          const nKey = `${n.x},${n.y}`; const tg = curG + 1;
+          if (!gScore.has(nKey) || tg < gScore.get(nKey)) {
+            came.set(nKey, curKey); gScore.set(nKey, tg);
+            open.set(nKey, { x: n.x, y: n.y, f: tg + heuristic(n, goal) });
+          }
+        }
+      }
+      return null;
+    }
+
+    /* ---------------- Movement & Physics ---------------- */
+    function tileAt(px, py) {
+      const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+      if (inInterior) {
+        if (!interior || tx < 0 || ty < 0 || tx >= interior.w || ty >= interior.h) return { t: INT.WALL, tx, ty };
+        return { t: interior.tiles[ty][tx], tx, ty };
+      } else {
+        if (tx < 0 || ty < 0 || tx >= world.w || ty >= world.h) return { t: TILE_ID.MOUNTAIN, tx, ty };
+        return { t: world.tiles[ty][tx], tx, ty };
+      }
+    }
+    function solidAt(px, py, r = 6) {
+      const samples = [
+        { x: px - r, y: py - r }, { x: px + r, y: py - r },
+        { x: px - r, y: py + r }, { x: px + r, y: py + r }
+      ];
+      for (const s of samples) {
+        const { t, tx, ty } = tileAt(s.x, s.y);
+        if (inInterior) {
+          if (INT_SOLID.has(t)) return true;
+        } else {
+          if (t === TILE_ID.WATER) {
+            // allow only if on bridge
+            // sample center
+            const c = tileAt(px, py).t;
+            if (c !== TILE_ID.BRIDGE) return true;
+          }
+          if (SOLID.has(t) || t === TILE_ID.MOUNTAIN) return true;
+        }
+      }
+      return false;
+    }
+    function speedMultiplier(px, py) {
+      if (inInterior) return 1.0;
+      const { t } = tileAt(px, py);
+      return SPEED_MULT[t] ?? 1.0;
+    }
+
+    function stepEntity(ent, dx, dy, dt) {
+      // acceleration
+      if (dx || dy) {
+        const len = Math.hypot(dx, dy) || 1;
+        ent.vx += (dx / len) * ent.accel * dt;
+        ent.vy += (dy / len) * ent.accel * dt;
+      }
+      // speed limit (per-tile multiplier)
+      const mult = speedMultiplier(ent.x, ent.y);
+      const max = ent.maxSpeed * mult;
+      const sp = Math.hypot(ent.vx, ent.vy);
+      if (sp > max) {
+        const k = max / sp;
+        ent.vx *= k; ent.vy *= k;
+      }
+
+      // tentative move with collision resolution (axis-separate)
+      let nx = ent.x + ent.vx * dt;
+      let ny = ent.y;
+
+      if (!solidAt(nx, ny, ent.r)) { ent.x = nx; } else { ent.vx *= -0.15; }
+
+      ny = ent.y + ent.vy * dt;
+      if (!solidAt(ent.x, ny, ent.r)) { ent.y = ny; } else { ent.vy *= -0.15; }
+
+      // friction / damping
+      ent.vx *= ent.friction; ent.vy *= ent.friction;
+
+      // facing
+      if (Math.abs(ent.vx) > Math.abs(ent.vy)) {
+        ent.facing = ent.vx > 0 ? 'right' : 'left';
+      } else if (Math.abs(ent.vy) > 0.2) {
+        ent.facing = ent.vy > 0 ? 'down' : 'up';
+      }
+
+      // animation
+      const moving = (Math.abs(ent.vx) + Math.abs(ent.vy)) > 6;
+      ent.anim += moving ? (10 * dt) : (2 * dt);
+      ent.animFrame = (moving ? (Math.floor(ent.anim * 4) % 4) : 0);
+    }
+
+    /* ---------------- Interiors ---------------- */
+    function makeInterior(building) {
+      // size by building footprint
+      const w = Math.max(9, Math.min(20, Math.floor(building.w * 1.5) + 3));
+      const h = Math.max(8, Math.min(16, Math.floor(building.h * 1.3) + 2));
+      const tiles = Array.from({ length: h }, (_, y) =>
+        Array.from({ length: w }, (_, x) => (x === 0 || y === 0 || x === w - 1 || y === h - 1) ? INT.WALL : INT.FLOOR)
+      );
+      // exit
+      tiles[h - 1][Math.floor(w / 2)] = INT.EXIT;
+
+      // furniture / objects (INT.OBJ) placed as rectangles/points; keep a list for drawing details
+      const objects = [];
+      function placeRect(x, y, wid, hei, type) { // mark as OBJ
+        for (let yy = y; yy < y + hei; yy++) for (let xx = x; xx < x + wid; xx++) {
+          if (xx > 0 && yy > 0 && xx < w - 1 && yy < h - 1) tiles[yy][xx] = INT.OBJ;
+        }
+        objects.push({ x, y, w: wid, h: hei, type });
+      }
+
+      // layout by building type
+      if (building.type === 'house') {
+        placeRect(2, 2, 3, 2, 'bed');
+        placeRect(6, 2, 2, 1, 'shelf');
+        placeRect(3, 5, 3, 2, 'table');
+        placeRect(w - 5, 3, 3, 2, 'kitchen');
+        placeRect(2, h - 5, 2, 2, 'plant');
+      } else if (building.type === 'office') {
+        // desks grid
+        for (let j = 2; j < h - 3; j += 3) {
+          for (let i = 2; i < w - 3; i += 4) placeRect(i, j, 2, 1, 'desk');
+        }
+        placeRect(w - 5, 2, 3, 2, 'server');
+        placeRect(2, h - 5, 3, 2, 'sofa');
+      } else if (building.type === 'shop') {
+        placeRect(2, 2, 4, 1, 'counter');
+        for (let i = 2; i < w - 3; i += 3) placeRect(i, 4, 2, 1, 'shelf');
+        placeRect(w - 5, h - 5, 3, 2, 'storage');
+      } else { // apartment / city generic
+        placeRect(2, 2, 3, 2, 'bed');
+        placeRect(6, 2, 2, 1, 'wardrobe');
+        placeRect(3, 5, 3, 2, 'table');
+        placeRect(w - 6, h - 5, 3, 2, 'bath');
+      }
+
+      return { w, h, tiles, objects, buildingId: building.id, style: building.color };
+    }
+
+    /* ---------------- World Generation ---------------- */
+    function makeWorld() {
+      const rng = RNG(777031);
+      const tiles = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(TILE_ID.GRASS));
+
+      // Base biomes: grass everywhere, sprinkle sand near river later; mountains & hills
+      for (let i = 0; i < WORLD_W * WORLD_H * 0.04; i++) {
+        const x = Math.floor(rng() * WORLD_W), y = Math.floor(rng() * WORLD_H);
+        tiles[y][x] = TILE_ID.HILL;
+      }
+      for (let i = 0; i < WORLD_W * WORLD_H * 0.03; i++) {
+        const x = Math.floor(rng() * WORLD_W), y = Math.floor(rng() * WORLD_H);
+        tiles[y][x] = TILE_ID.ROCK;
+      }
+
+      // Mountains ridges
+      const ridges = 6;
+      for (let r = 0; r < ridges; r++) {
+        const baseY = Math.floor(randRange(rng, 18, WORLD_H - 18));
+        const width = randRange(rng, 6, 12);
+        for (let x = 2; x < WORLD_W - 2; x++) {
+          const y = baseY + Math.floor(Math.sin(x / 8 + r) * width);
+          for (let dy = -2; dy <= 2; dy++) {
+            const yy = y + dy; if (yy > 1 && yy < WORLD_H - 1) tiles[yy][x] = TILE_ID.MOUNTAIN;
+          }
+        }
+      }
+
+      // HUGE river (meandering, thick); carve water then bridges
+      const riverY = Math.floor(WORLD_H * 0.55);
+      const riverWidth = 10;
+      for (let x = 0; x < WORLD_W; x++) {
+        const y = riverY + Math.floor(Math.sin(x / 9) * 7) + Math.floor(Math.sin(x / 23) * 3);
+        for (let dy = -riverWidth; dy <= riverWidth; dy++) {
+          const yy = y + dy; if (yy > 0 && yy < WORLD_H) tiles[yy][x] = TILE_ID.WATER;
+        }
+      }
+      // river beaches (sand)
+      for (let y = 1; y < WORLD_H - 1; y++) {
+        for (let x = 1; x < WORLD_W - 1; x++) {
+          if (tiles[y][x] === TILE_ID.GRASS) {
+            let nearWater = false;
+            for (let yy = -1; yy <= 1; yy++)for (let xx = -1; xx <= 1; xx++) {
+              if (tiles[y + yy][x + xx] === TILE_ID.WATER) nearWater = true;
+            }
+            if (nearWater && chance(rng, 0.3)) tiles[y][x] = TILE_ID.SAND;
+          }
+        }
+      }
+
+      // Bridges every ~22 tiles
+      for (let x = 6; x < WORLD_W - 6; x += 22) {
+        const y = riverY + Math.floor(Math.sin(x / 9) * 7);
+        for (let bx = -2; bx <= 2; bx++) for (let by = -1; by <= 1; by++) {
+          const gx = x + bx, gy = y + by;
+          if (gx > 0 && gy > 0 && gx < WORLD_W && gy < WORLD_H) tiles[gy][gx] = TILE_ID.BRIDGE;
+        }
+        // path to bridge
+        for (let py = y - 6; py < y; py++) tiles[py][x] = TILE_ID.PATH;
+        for (let py = y + 1; py <= y + 6; py++) tiles[py][x] = TILE_ID.PATH;
+      }
+
+      // Forest clusters
+      for (let i = 0; i < 4200; i++) {
+        const x = Math.floor(rng() * WORLD_W), y = Math.floor(rng() * WORLD_H);
+        if (tiles[y][x] === TILE_ID.GRASS && chance(rng, 0.55)) tiles[y][x] = TILE_ID.TREE;
+      }
+
+      // Paths & roads
+      for (let x = 4; x < 60; x++) tiles[20][x] = TILE_ID.PATH;
+      for (let y = 12; y <= 28; y++) tiles[y][40] = TILE_ID.PATH;
+      // simple city road next to buildings later
+      for (let x = 90; x < WORLD_W - 10; x++) tiles[60][x] = TILE_ID.ROAD;
+
+      // Gardens (fenced flower patches)
+      for (let g = 0; g < 20; g++) {
+        const gx = Math.floor(randRange(rng, 10, WORLD_W - 18));
+        const gy = Math.floor(randRange(rng, 12, WORLD_H - 12));
+        const gw = Math.floor(randRange(rng, 6, 12));
+        const gh = Math.floor(randRange(rng, 4, 8));
+        for (let y = gy; y < gy + gh; y++) {
+          for (let x = gx; x < gx + gw; x++) {
+            if (tiles[y][x] === TILE_ID.GRASS) tiles[y][x] = chance(rng, 0.15) ? TILE_ID.FLOWER : TILE_ID.GARDEN;
+          }
+        }
+      }
+
+      // Buildings of many kinds
+      buildings.length = 0;
+      const types = ['house', 'office', 'shop', 'apt'];
+      function carveRect(x, y, w, h, id, type, color) {
+        for (let yy = y; yy < y + h; yy++) {
+          for (let xx = x; xx < x + w; xx++) {
+            if (xx > 0 && yy > 0 && xx < WORLD_W && yy < WORLD_H) {
+              tiles[yy][xx] = (type === 'house') ? TILE_ID.HOUSE :
+                (type === 'office') ? TILE_ID.OFFICE :
+                  (type === 'shop') ? TILE_ID.SHOP : TILE_ID.APT;
+            }
+          }
+        }
+        // door
+        let doorFacing = 'down';
+        if (chance(rng, 0.5)) doorFacing = 'right';
+        let dx = (doorFacing === 'down') ? (x + Math.floor(w / 2)) : (x + w);
+        let dy = (doorFacing === 'down') ? (y + h) : (y + Math.floor(h / 2));
+        if (dx > 0 && dy > 0 && dx < WORLD_W && dy < WORLD_H) tiles[dy][dx] = TILE_ID.DOOR;
+        buildings.push({ id, type, x, y, w, h, doorFacing, color, inside: true });
+      }
+
+      // sprinkle many buildings
+      let idSeq = 0;
+      for (let i = 0; i < 46; i++) {
+        const type = types[Math.floor(randRange(rng, 0, types.length))];
+        const w = Math.floor(randRange(rng, 4, 11));
+        const h = Math.floor(randRange(rng, 3, 9));
+        const x = Math.floor(randRange(rng, 6, WORLD_W - 15));
+        const y = Math.floor(randRange(rng, 6, WORLD_H - 15));
+        // avoid water/mountain
+        let ok = true;
+        for (let yy = y - 1; yy < y + h + 1; yy++)for (let xx = x - 1; xx < x + w + 1; xx++) {
+          const t = tiles[yy]?.[xx];
+          if (t === undefined || t === TILE_ID.WATER || t === TILE_ID.MOUNTAIN) ok = false;
+        }
+        if (!ok) continue;
+        const color = (type === 'house') ? PALETTE.house :
+          (type === 'office') ? PALETTE.office :
+            (type === 'shop') ? PALETTE.shop : PALETTE.apt;
+        carveRect(x, y, w, h, idSeq++, type, color);
+        // connect to road/path
+        tiles[y + h + 1] && (tiles[y + h + 1][x + Math.floor(w / 2)] = TILE_ID.PATH);
+      }
+
+      // Additional city block (dense)
+      for (let bx = 120; bx < 160; bx += 8) {
+        for (let by = 48; by < 70; by += 6) {
+          carveRect(bx, by, 6, 4, idSeq++, 'apt', PALETTE.city);
+        }
+      }
+      // Shops row
+      for (let i = 0; i < 5; i++) {
+        carveRect(80 + i * 8, 64, 6, 4, idSeq++, 'shop', PALETTE.shop);
+      }
+
+      // Place some offices
+      for (let i = 0; i < 6; i++) {
+        carveRect(40 + i * 10, 90, 7, 5, idSeq++, 'office', PALETTE.office);
+      }
+
+      // Flowers scatter
+      for (let i = 0; i < 2600; i++) {
+        const x = Math.floor(rng() * WORLD_W), y = Math.floor(rng() * WORLD_H);
+        if (tiles[y][x] === TILE_ID.GRASS && chance(rng, 0.05)) tiles[y][x] = TILE_ID.FLOWER;
+      }
+
+      // Player spawn near a path
+      player.x = 8 * TILE; player.y = 20 * TILE;
+
+      return { w: WORLD_W, h: WORLD_H, tiles };
+    }
+
+    /* ---------------- NPC Spawn & Interior NPCs ---------------- */
+    function initNPCs() {
+      npcs.length = 0;
+      for (let i = 0; i < 85; i++) {
+        const tx = Math.floor(Math.random() * world.w), ty = Math.floor(Math.random() * world.h);
+        if (world.tiles[ty]?.[tx] === TILE_ID.GRASS) {
+          const npc = makeNPC((tx + 0.5) * TILE, (ty + 0.5) * TILE);
+          if (Math.random() < 0.5) {
+            const b = buildings[Math.floor(Math.random() * buildings.length)];
+            npc.home = b?.id ?? null;
+          }
+          if (Math.random() < 0.35) {
+            const offices = buildings.filter(b => b.type === 'office');
+            npc.job = offices.length ? offices[Math.floor(Math.random() * offices.length)].id : null;
+          }
+          npcs.push(npc);
+        }
+      }
+      // interior npcs per building
+      buildings.forEach(b => {
+        if (!interiorNpcs[b.id]) interiorNpcs[b.id] = [];
+        const insideCount = (b.type === 'office') ? 3 : (b.type === 'shop') ? 2 : 1 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < insideCount; i++) {
+          interiorNpcs[b.id].push({
+            x: 2 + Math.floor(Math.random() * Math.max(3, b.w - 4)),
+            y: 2 + Math.floor(Math.random() * Math.max(2, b.h - 3)),
+            r: 5, color: Math.random() < 0.5 ? '#ffd9a8' : '#c6ffcf',
+            state: 'idle', timer: Math.random() * 2
+          });
+        }
+      });
+    }
+
+    /* ---------------- Interactions ---------------- */
+    function nearestDoorOutside() {
+      const px = player.x, py = player.y;
+      const cx = Math.floor(px / TILE), cy = Math.floor(py / TILE);
+      let best = null;
+      for (let y = cy - 3; y <= cy + 3; y++) {
+        for (let x = cx - 3; x <= cx + 3; x++) {
+          if (y < 0 || x < 0 || y >= world.h || x >= world.w) continue;
+          if (world.tiles[y][x] === TILE_ID.DOOR) {
+            const dx = (x + 0.5) * TILE - px, dy = (y + 0.5) * TILE - py;
+            const d = Math.hypot(dx, dy);
+            // find which building
+            let facing = 'down';
+            if (y > 0 && world.tiles[y - 1][x] === TILE_ID.HOUSE) facing = 'down';
+            else if (x > 0 && world.tiles[y][x - 1] !== TILE_ID.WATER) facing = 'right';
+            if (!best || d < best.dist) best = { x, y, dist: d, facing };
+          }
+        }
+      }
+      return best;
+    }
+    function enterIfDoor() {
+      const door = nearestDoorOutside();
+      if (door && door.dist < 18) {
+        const house = buildings.find(h => {
+          if (door.facing === 'down') return (h.x + Math.floor(h.w / 2) === door.x && (h.y + h.h) === door.y);
+          return ((h.x + h.w) === door.x && (h.y + Math.floor(h.h / 2)) === door.y);
+        });
+        if (house) {
+          inInterior = true;
+          interior = makeInterior(house);
+          currentBuilding = house;
+          lastExterior = { x: player.x, y: player.y, facing: door.facing };
+          player.x = (Math.floor(interior.w / 2) + 0.5) * TILE;
+          player.y = TILE * 1.6;
+          if (audioReady) blip?.(760, 0.1);
+        }
+      }
+    }
+    function exitInteriorIfOnDoor() {
+      const tx = Math.floor(player.x / TILE), ty = Math.floor(player.y / TILE);
+      if (interior?.tiles[ty]?.[tx] === INT.EXIT) {
+        inInterior = false;
+        player.x = lastExterior.x; player.y = lastExterior.y;
+        if (lastExterior.facing === 'down') player.y += TILE * 0.9; else player.x += TILE * 0.9;
+        interior = null; currentBuilding = null;
+        if (audioReady) blip?.(520, 0.08);
+      }
+    }
+    function pickFlowers() {
+      // pick within small radius
+      const cx = Math.floor(player.x / TILE), cy = Math.floor(player.y / TILE);
+      for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+        if (y < 0 || x < 0 || y >= world.h || x >= world.w) continue;
+        if (world.tiles[y][x] === TILE_ID.FLOWER) {
+          world.tiles[y][x] = TILE_ID.GRASS;
+          player.inventory.flowers++;
+          questAdvance('collect');
+          if (audioReady) blip?.(880, 0.1);
+          return;
+        }
+      }
+    }
+
+    /* ---------------- Quests ---------------- */
+    let quest = null;
+    function startQuestFrom(npc) {
+      if (!quest) {
+        quest = { type: 'collect', goal: 7, progress: 0, giverId: npc.id, completed: false, hint: 'Collect 7 flowers (press F) and return.' };
+        alert('Quest started: Collect 7 flowers and return to the quest giver.');
+        if (audioReady) blip?.(740, 0.12);
+      } else {
+        if (quest.completed && quest.giverId === npc.id) {
+          alert('Quest complete! You received a small reward.');
+          player.inventory.flowers = Math.max(0, player.inventory.flowers - quest.goal);
+          quest = null;
+          if (audioReady) blip?.(520, 0.2);
+        } else {
+          alert(`Quest in progress: ${quest.progress}/${quest.goal} flowers.`);
+        }
+      }
+    }
+    function questAdvance(type) {
+      if (!quest) return;
+      if (quest.type === 'collect' && !quest.completed) {
+        quest.progress = Math.min(quest.goal, quest.progress + 1);
+        if (quest.progress >= quest.goal) {
+          quest.completed = true; quest.hint = 'Return to the quest NPC.';
+        }
+      }
+    }
+
+    /* ---------------- NPC AI ---------------- */
+    function npcUpdate(dt) {
+      for (const n of npcs) {
+        n.timer -= dt;
+
+        if (n.state === 'idle') {
+          if (n.timer <= 0) {
+            if (Math.random() < 0.65) {
+              // wander short target
+              const ang = Math.random() * Math.PI * 2;
+              const dist = 40 + Math.random() * 120;
+              n.target = { x: n.x + Math.cos(ang) * dist, y: n.y + Math.sin(ang) * dist };
+              // path if far
+              const sTile = { x: Math.floor(n.x / TILE), y: Math.floor(n.y / TILE) };
+              const gTile = { x: Math.floor(n.target.x / TILE), y: Math.floor(n.target.y / TILE) };
+              const p = astar(sTile, gTile);
+              n.path = p && p.length ? p : null;
+              n.state = 'move';
+            } else {
+              n.timer = 0.6 + Math.random() * 2.6;
+            }
+          }
+        } else if (n.state === 'move') {
+          let dx = 0, dy = 0;
+          if (n.path && n.path.length) {
+            const nxt = n.path[0];
+            const nx = (nxt.x + 0.5) * TILE, ny = (nxt.y + 0.5) * TILE;
+            const ddx = nx - n.x, ddy = ny - n.y; const d = Math.hypot(ddx, ddy);
+            if (d < 6) n.path.shift();
+            else { dx = ddx / d; dy = ddy / d; }
+          } else if (n.target) {
+            const ddx = n.target.x - n.x, ddy = n.target.y - n.y; const d = Math.hypot(ddx, ddy);
+            if (d < 8) { n.state = 'idle'; n.timer = 0.8 + Math.random() * 2.4; n.target = null; }
+            else { dx = ddx / d; dy = ddy / d; }
+          } else {
+            n.state = 'idle'; n.timer = 1.2;
+          }
+          stepEntity(n, dx, dy, dt);
+          // occasionally decide to go home or to job
+          if (Math.random() < 0.0007 && (n.home || n.job)) {
+            n.state = 'pathTo';
+            n.target = n.job ? buildings.find(b => b.id === n.job) : buildings.find(b => b.id === n.home);
+            if (!n.target) { n.state = 'idle'; continue; }
+            const door = doorPosOf(n.target);
+            const sTile = { x: Math.floor(n.x / TILE), y: Math.floor(n.y / TILE) };
+            const gTile = { x: Math.floor(door.x / TILE), y: Math.floor(door.y / TILE) };
+            n.path = astar(sTile, gTile);
+          }
+        } else if (n.state === 'pathTo') {
+          let dx = 0, dy = 0;
+          if (n.path && n.path.length) {
+            const nxt = n.path[0];
+            const nx = (nxt.x + 0.5) * TILE, ny = (nxt.y + 0.5) * TILE;
+            const ddx = nx - n.x, ddy = ny - n.y; const d = Math.hypot(ddx, ddy);
+            if (d < 6) n.path.shift();
+            else { dx = ddx / d; dy = ddy / d; }
+          } else {
+            // near door — enter (despawn outside, spawn inside)
+            if (n.target) {
+              spawnInteriorWalker(n.target.id);
+              n.state = 'gone'; n.x = -9999; n.y = -9999;
+              continue;
+            } else {
+              n.state = 'idle'; n.timer = 1;
+            }
+          }
+          stepEntity(n, dx, dy, dt);
+        }
+      }
+      // cleanup
+      for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].state === 'gone') npcs.splice(i, 1);
+    }
+
+    function doorPosOf(b) {
+      const dx = (b.doorFacing === 'down') ? (b.x + Math.floor(b.w / 2) + 0.5) * TILE : (b.x + b.w + 0.5) * TILE;
+      const dy = (b.doorFacing === 'down') ? (b.y + b.h + 0.5) * TILE : (b.y + Math.floor(b.h / 2) + 0.5) * TILE;
+      return { x: dx, y: dy };
+    }
+    function spawnInteriorWalker(buildingId) {
+      const a = interiorNpcs[buildingId]; if (!a) return;
+      a.push({
+        x: 2 + Math.floor(Math.random() * 6), y: 2 + Math.floor(Math.random() * 3),
+        r: 5, color: Math.random() < 0.5 ? '#ffd9a8' : '#c6ffcf', state: 'walk', timer: 0
+      });
+    }
+
+    /* ---------------- Drawing (Pixel Buffer) ---------------- */
+    function clearP() { pctx.fillStyle = '#0a1018'; pctx.fillRect(0, 0, INTERNAL_W, INTERNAL_H); }
+
+    /* --- Tile drawing --- */
+    function drawTile(t, gx, gy, x, y) {
+      // t: tile id, gx/gy: screen px (internal), x/y: tile coords
+      switch (t) {
+        case TILE_ID.GRASS:
+          pctx.fillStyle = (x + y) % 2 ? PALETTE.grass : PALETTE.grass2;
+          pctx.fillRect(gx, gy, TILE, TILE);
+          if (((x * 31 + y * 13) & 7) === 0) {
+            pctx.fillStyle = shade(PALETTE.grass2, -18);
+            pctx.fillRect(gx + 6, gy + 12, 1, 1);
+          }
+          break;
+        case TILE_ID.PATH:
+          pctx.fillStyle = (x + y) % 2 ? PALETTE.dirt : PALETTE.dirt2;
+          pctx.fillRect(gx, gy, TILE, TILE);
+          break;
+        case TILE_ID.ROAD:
+          pctx.fillStyle = PALETTE.road; pctx.fillRect(gx, gy, TILE, TILE);
+          if (y % 2 === 0) { pctx.fillStyle = PALETTE.line; pctx.fillRect(gx + 7, gy + 6, 2, 2); }
+          break;
+        case TILE_ID.SAND:
+          pctx.fillStyle = PALETTE.sand; pctx.fillRect(gx, gy, TILE, TILE);
+          break;
+        case TILE_ID.WATER:
+          pctx.fillStyle = PALETTE.water; pctx.fillRect(gx, gy, TILE, TILE);
+          // animated highlight
+          const o = ((x * 7 + riverPhase * 40) % TILE);
+          pctx.fillStyle = 'rgba(220,240,255,0.18)';
+          pctx.fillRect(gx - TILE + o, gy + 6, TILE, 2);
+          break;
+        case TILE_ID.BRIDGE:
+          pctx.fillStyle = PALETTE.bridge; pctx.fillRect(gx + 2, gy + 5, TILE - 4, TILE - 10);
+          pctx.fillStyle = shade(PALETTE.bridge, -30); pctx.fillRect(gx + 2, gy + 5, 2, TILE - 10);
+          break;
+        case TILE_ID.TREE:
+          // trunk
+          pctx.fillStyle = PALETTE.trunk; pctx.fillRect(gx + 7, gy + 9, 2, 5);
+          // canopy
+          pctx.fillStyle = PALETTE.tree; pctx.fillRect(gx + 4, gy + 4, 8, 6);
+          pctx.fillStyle = shade(PALETTE.tree, -20); pctx.fillRect(gx + 5, gy + 5, 6, 1);
+          break;
+        case TILE_ID.ROCK:
+          pctx.fillStyle = PALETTE.rock; pctx.fillRect(gx + 5, gy + 9, 6, 4);
+          pctx.fillStyle = shade(PALETTE.rock, 18); pctx.fillRect(gx + 7, gy + 9, 2, 1);
+          break;
+        case TILE_ID.FLOWER:
+          pctx.fillStyle = PALETTE.grass; pctx.fillRect(gx, gy, TILE, TILE);
+          pctx.fillStyle = PALETTE.flower; pctx.fillRect(gx + 7, gy + 7, 2, 2);
+          break;
+        case TILE_ID.GARDEN:
+          pctx.fillStyle = shade(PALETTE.grass, 10); pctx.fillRect(gx, gy, TILE, TILE);
+          pctx.fillStyle = '#9ed28c'; pctx.fillRect(gx + 5, gy + 5, 1, 1);
+          break;
+        case TILE_ID.MOUNTAIN:
+          pctx.fillStyle = PALETTE.mountain; pctx.fillRect(gx, gy, TILE, TILE);
+          pctx.fillStyle = shade(PALETTE.mountain, -20); pctx.fillRect(gx + 5, gy + 5, 6, 4);
+          break;
+        case TILE_ID.HILL:
+          pctx.fillStyle = PALETTE.hill; pctx.fillRect(gx, gy, TILE, TILE);
+          break;
+        case TILE_ID.HOUSE:
+        case TILE_ID.OFFICE:
+        case TILE_ID.SHOP:
+        case TILE_ID.APT: {
+          let col = PALETTE.house;
+          if (t === TILE_ID.OFFICE) col = PALETTE.office;
+          else if (t === TILE_ID.SHOP) col = PALETTE.shop;
+          else if (t === TILE_ID.APT) col = PALETTE.apt;
+          pctx.fillStyle = col; pctx.fillRect(gx, gy, TILE, TILE);
+          // texture
+          pctx.fillStyle = 'rgba(0,0,0,0.08)';
+          pctx.fillRect(gx + 3, gy + 6, 2, 2);
+          break;
+        }
+        case TILE_ID.DOOR:
+          pctx.fillStyle = PALETTE.wall; pctx.fillRect(gx, gy, TILE, TILE);
+          pctx.fillStyle = '#3a2a1b'; pctx.fillRect(gx + 5, gy + 5, 6, 7);
+          break;
+      }
+    }
+
+    /* --- Interior drawing --- */
+    function drawInteriorTile(t, gx, gy) {
+      if (t === INT.FLOOR) { pctx.fillStyle = '#6e5f53'; pctx.fillRect(gx, gy, TILE, TILE); }
+      else if (t === INT.WALL) { pctx.fillStyle = PALETTE.wall; pctx.fillRect(gx, gy, TILE, TILE); pctx.fillStyle = '#b29e8d'; pctx.fillRect(gx, gy, TILE, 3); }
+      else if (t === INT.EXIT) { pctx.fillStyle = '#3c332b'; pctx.fillRect(gx, gy, TILE, TILE); pctx.fillStyle = '#221d18'; pctx.fillRect(gx + 5, gy + 5, 6, 7); }
+      else if (t === INT.OBJ) { pctx.fillStyle = '#8b7a6a'; pctx.fillRect(gx, gy, TILE, TILE); }
+    }
+    function drawInteriorObjects(into) {
+      for (const o of into.objects) {
+        const gx = o.x * TILE - cam.x, gy = o.y * TILE - cam.y;
+        const w = o.w * TILE, h = o.h * TILE;
+        pctx.fillStyle = '#7a6a59'; pctx.fillRect(gx, gy, w, h);
+        pctx.fillStyle = '#51463b'; pctx.fillRect(gx, gy, w, 2);
+        // icon
+        pctx.fillStyle = '#00000022';
+        pctx.fillRect(gx + 2, gy + 2, w - 4, h - 4);
+        // tiny accent per type
+        pctx.fillStyle = (o.type === 'bed') ? '#a3c2ff' :
+          (o.type === 'desk') ? '#cbe7ff' :
+            (o.type === 'counter') ? '#ffe8b5' :
+              (o.type === 'server') ? '#7fe7a0' : '#e0d4c6';
+        pctx.fillRect(gx + 3, gy + 3, 2, 2);
+      }
+    }
+
+    /* --- Entity drawing (GBA-ish sprites) --- */
+    function drawShadow(cx, cy, r) { pctx.fillStyle = 'rgba(0,0,0,0.25)'; pctx.fillRect(cx - r, cy + r - 2, r * 2, 2); }
+    function drawActor(ent) {
+      const x = Math.floor(ent.x - cam.x), y = Math.floor(ent.y - cam.y);
+      drawShadow(x, y, 6);
+      // body (simple 12x12 pixel sprite with a 4-frame walk)
+      const f = ent.animFrame; // 0..3
+      const bob = (f === 1 || f === 3) ? -1 : 0;
+      const facing = ent.facing;
+      // base
+      pctx.fillStyle = '#ffefcc'; pctx.fillRect(x - 5, y - 8 + bob, 10, 10);
+      // outline
+      pctx.fillStyle = '#00000022'; pctx.fillRect(x - 6, y - 9 + bob, 12, 1);
+      pctx.fillRect(x - 6, y + 2 + bob, 12, 1);
+
+      // clothing stripe
+      pctx.fillStyle = ent === player ? '#2ad4b4' : '#6db2ff';
+      pctx.fillRect(x - 5, y - 2 + bob, 10, 2);
+
+      // legs animation
+      if (f % 2 === 0) {
+        pctx.fillStyle = '#4b3c2b';
+        pctx.fillRect(x - 4, y + 2 + bob, 3, 3);
+        pctx.fillRect(x + 1, y + 2 + bob, 3, 3);
+      } else {
+        pctx.fillStyle = '#4b3c2b';
+        pctx.fillRect(x - 1, y + 2 + bob, 3, 3);
+        pctx.fillRect(x - 6, y + 2 + bob, 3, 3);
+      }
+
+      // face
+      pctx.fillStyle = '#302c2a';
+      if (facing === 'left' || facing === 'right') {
+        pctx.fillRect(x - 2, y - 5 + bob, 1, 1);
+        pctx.fillRect(x + 2, y - 5 + bob, 1, 1);
+      } else {
+        pctx.fillRect(x - 3, y - 5 + bob, 1, 1);
+        pctx.fillRect(x + 3, y - 5 + bob, 1, 1);
+      }
+    }
+
+    /* --- NPC interior drawing --- */
+    function drawInteriorNPC(n) {
+      const x = (n.x + 0.5) * TILE - cam.x, y = (n.y + 0.5) * TILE - cam.y;
+      drawShadow(x, y, 5);
+      pctx.fillStyle = n.color; pctx.fillRect(x - 4, y - 6, 8, 8);
+    }
+
+    /* --- World / Interior renderers --- */
+    function renderWorld() {
+      const startX = Math.max(0, Math.floor(cam.x / TILE) - 1);
+      const startY = Math.max(0, Math.floor(cam.y / TILE) - 1);
+      const cols = Math.min(world.w, startX + Math.ceil(INTERNAL_W / TILE) + 3);
+      const rows = Math.min(world.h, startY + Math.ceil(INTERNAL_H / TILE) + 3);
+      for (let y = startY; y < rows; y++) {
+        for (let x = startX; x < cols; x++) {
+          const t = world.tiles[y][x];
+          const gx = x * TILE - cam.x, gy = y * TILE - cam.y;
+          drawTile(t, gx, gy, x, y);
+        }
+      }
+      // draw NPCs
+      for (const n of npcs) drawActor(n);
+      // draw player last
+      drawActor(player);
+
+      // roof pass — simple stylized trapezoids
+      for (const b of buildings) {
+        const rx = b.x * TILE - cam.x, ry = b.y * TILE - cam.y, rw = b.w * TILE, rh = b.h * TILE;
+        if (rx + rw < -TILE || ry + rh < -TILE || rx > INTERNAL_W + TILE || ry > INTERNAL_H + TILE) continue;
+        pctx.fillStyle = shade(b.color, -12);
+        pctx.fillRect(rx, ry - 3, rw, 3);
+        for (let i = 0; i < b.w; i++) {
+          pctx.fillStyle = '#00000022'; pctx.fillRect(rx + i * TILE + 3, ry - 3, 1, 3);
+        }
+      }
+    }
+    function renderInterior() {
+      for (let y = 0; y < interior.h; y++) {
+        for (let x = 0; x < interior.w; x++) {
+          const gx = x * TILE - cam.x, gy = y * TILE - cam.y;
+          drawInteriorTile(interior.tiles[y][x], gx, gy);
+        }
+      }
+      drawInteriorObjects(interior);
+      // interior npcs
+      const arr = interiorNpcs[currentBuilding.id] || [];
+      for (const it of arr) drawInteriorNPC(it);
+      drawActor(player);
+    }
+
+    /* --- Day/Night overlay + stars --- */
+    function drawDayNight() {
+      const day = Math.cos((timeOfDay - 0.5) * Math.PI * 2) * 0.5 + 0.5; // 0..1
+      const darkness = 1 - day;
+      pctx.fillStyle = `rgba(8,12,20,${0.55 * darkness})`;
+      pctx.fillRect(0, 0, INTERNAL_W, INTERNAL_H);
+      if (darkness > 0.28) {
+        pctx.fillStyle = `rgba(255,255,255,${(darkness - 0.28) * 0.55})`;
+        for (let i = 0; i < 40; i++) {
+          const sx = (i * 67 + Math.floor(riverPhase * 40)) % INTERNAL_W;
+          const sy = (i * 53 + Math.floor(riverPhase * 22)) % Math.floor(INTERNAL_H * 0.45);
+          pctx.fillRect(sx, sy, 1, 1);
+        }
+      }
+    }
+
+    /* ---------------- Minimap ---------------- */
+    const minimapEl = document.getElementById('minimap');
+    function updateMinimap() {
+      const mw = minimapEl.clientWidth, mh = minimapEl.clientHeight;
+      const mcv = document.createElement('canvas'); mcv.width = mw; mcv.height = mh;
+      const mctx = mcv.getContext('2d'); mctx.imageSmoothingEnabled = false;
+      const sx = mw / world.w, sy = mh / world.h;
+      mctx.fillStyle = '#081018'; mctx.fillRect(0, 0, mw, mh);
+      for (let y = 0; y < world.h; y++) {
+        for (let x = 0; x < world.w; x++) {
+          const t = world.tiles[y][x];
+          if (t === TILE_ID.WATER) mctx.fillStyle = '#0d3a62';
+          else if (t === TILE_ID.BRIDGE) mctx.fillStyle = '#6b4a33';
+          else if (t === TILE_ID.MOUNTAIN) mctx.fillStyle = '#6f6761';
+          else if (t === TILE_ID.HILL) mctx.fillStyle = '#3f7a46';
+          else if (t === TILE_ID.TREE) mctx.fillStyle = '#0f6b2a';
+          else if (t === TILE_ID.ROAD) mctx.fillStyle = '#616168';
+          else if (t === TILE_ID.PATH) mctx.fillStyle = '#a97b48';
+          else if (t === TILE_ID.FLOWER) mctx.fillStyle = '#ffd3d3';
+          else if (t === TILE_ID.SAND) mctx.fillStyle = '#c8b46a';
+          else if (t === TILE_ID.HOUSE || t === TILE_ID.OFFICE || t === TILE_ID.SHOP || t === TILE_ID.APT) mctx.fillStyle = '#a27666';
+          else mctx.fillStyle = '#2f7f45';
+          mctx.fillRect(Math.floor(x * sx), Math.floor(y * sy), Math.ceil(sx), Math.ceil(sy));
+        }
+      }
+      // player
+      mctx.fillStyle = '#ffffff';
+      const px = (player.x / TILE) * sx, py = (player.y / TILE) * sy;
+      mctx.fillRect(Math.max(0, px - 1), Math.max(0, py - 1), 3, 3);
+      minimapEl.innerHTML = ''; mcv.style.width = '100%'; mcv.style.height = '100%'; minimapEl.appendChild(mcv);
+    }
+
+    /* ---------------- HUD / Panel ---------------- */
+    const questEl = document.getElementById('quest');
+    const debugEl = document.getElementById('debug');
+    const fpsEl = document.getElementById('fps');
+    const uiFlowers = document.getElementById('uiFlowers');
+    const uiNPCs = document.getElementById('uiNPCs');
+    const uiBiome = document.getElementById('uiBiome');
+    const uiQuest = document.getElementById('uiQuest');
+    const dayFill = document.getElementById('dayFill');
+    const panel = document.getElementById('panel');
+    document.getElementById('panelBtn').addEventListener('click', () => panel.style.display = (panel.style.display === 'block' ? 'none' : 'block'));
+
+    function biomeAt(x, y) {
+      if (inInterior) return 'Interior';
+      const t = tileAt(x, y).t;
+      switch (t) {
+        case TILE_ID.GRASS: return 'Grass';
+        case TILE_ID.PATH: return 'Path';
+        case TILE_ID.ROAD: return 'Road';
+        case TILE_ID.SAND: return 'Beach';
+        case TILE_ID.WATER: return 'Water';
+        case TILE_ID.BRIDGE: return 'Bridge';
+        case TILE_ID.MOUNTAIN: return 'Mountain';
+        case TILE_ID.HILL: return 'Hills';
+        case TILE_ID.GARDEN: return 'Garden';
+        default:
+          if (t === TILE_ID.HOUSE || t === TILE_ID.SHOP || t === TILE_ID.OFFICE || t === TILE_ID.APT) return 'Building';
+          return 'Wilds';
+      }
+    }
+    function updateHUD(dt) {
+      const b = biomeAt(player.x, player.y);
+      const qtxt = quest ? (quest.completed ? `Return to giver` : `Collect ${quest.goal} — ${quest.progress}/${quest.goal}`) : '—';
+      const dayPct = Math.abs(Math.cos((timeOfDay - 0.5) * Math.PI * 2));
+      debugEl.textContent = `x:${player.x | 0} y:${player.y | 0} v:(${player.vx | 0},${player.vy | 0}) npcs:${npcs.length} flowers:${player.inventory.flowers}`;
+      questEl.textContent = `Quest: ${qtxt}`;
+      uiFlowers.textContent = player.inventory.flowers;
+      uiNPCs.textContent = npcs.length;
+      uiBiome.textContent = b;
+      uiQuest.textContent = qtxt;
+      dayFill.style.width = Math.floor(dayPct * 100) + '%';
+    }
+
+    /* ---------------- Save/Load/Reset ---------------- */
+    function saveGame() {
+      const data = {
+        player: { x: player.x, y: player.y, inv: player.inventory },
+        timeOfDay, quest
+      };
+      localStorage.setItem('gba_save', JSON.stringify(data));
+      alert('Saved to local storage.');
+    }
+    function loadGame() {
+      const s = localStorage.getItem('gba_save');
+      if (!s) { alert('No save found.'); return; }
+      try {
+        const data = JSON.parse(s);
+        player.x = data.player.x; player.y = data.player.y;
+        player.inventory = data.player.inv || { flowers: 0 };
+        timeOfDay = data.timeOfDay ?? timeOfDay;
+        quest = data.quest ?? quest;
+        updateMinimap();
+        alert('Loaded.');
+      } catch (e) { alert('Load failed.'); }
+    }
+    function resetGame() {
+      if (!confirm('Reset world and player?')) return;
+      localStorage.removeItem('gba_save');
+      initAll();
+    }
+    document.getElementById('saveBtn').addEventListener('click', saveGame);
+    document.getElementById('loadBtn').addEventListener('click', loadGame);
+    document.getElementById('resetBtn').addEventListener('click', resetGame);
+
+    /* ---------------- Input Bindings ---------------- */
+    addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'e') { if (!inInterior) enterIfDoor(); else exitInteriorIfOnDoor(); }
+      if (k === 'f') { if (!inInterior) pickFlowers(); }
+      if (k === 'q') { // talk to nearest NPC to start/turn-in
+        let nearest = null, bd = 9999;
+        for (const n of npcs) {
+          const d = Math.hypot(n.x - player.x, n.y - player.y);
+          if (d < 48 && d < bd) { bd = d; nearest = n; }
+        }
+        if (nearest) startQuestFrom(nearest);
+      }
+    }, { passive: false });
+
+    /* ---------------- Game Init ---------------- */
+    function initAll() {
+      world = makeWorld();
+      interior = null; inInterior = false; currentBuilding = null;
+      initNPCs();
+      updateMinimap();
+    }
+    initAll();
+
+    /* ---------------- Main Loop ---------------- */
+    let last = performance.now();
+    let fpsA = 60, frames = 0, fsec = 0;
+
+    function loop(now) {
+      const dt = Math.min(0.033, (now - last) / 1000); last = now;
+      riverPhase += dt * 0.8;
+      timeOfDay += dt * timeSpeed * 0.02; if (timeOfDay > 1) timeOfDay -= 1;
+
+      // player input -> movement (GUARANTEED MOVEMENT)
+      let dx = (keys['d'] || keys['arrowright']) ? 1 : 0; dx += (keys['a'] || keys['arrowleft']) ? -1 : 0;
+      let dy = (keys['s'] || keys['arrowdown']) ? 1 : 0; dy += (keys['w'] || keys['arrowup']) ? -1 : 0;
+      const sprint = keys['shift'] ? player.sprint : 1;
+      player.maxSpeed = 68 * sprint;
+
+      stepEntity(player, dx, dy, dt);
+
+      // NPCs
+      npcUpdate(dt);
+
+      // Camera
+      const maxW = (inInterior ? interior.w : world.w) * TILE;
+      const maxH = (inInterior ? interior.h : world.h) * TILE;
+      centerCamOn(player.x, player.y, maxW, maxH);
+
+      // Render into pixel buffer
+      clearP();
+      if (inInterior) renderInterior(); else renderWorld();
+      drawDayNight();
+
+      // Blit to screen
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // fit pbuf to canvas rect
+      const stage = document.getElementById('stage');
+      const sw = stage.clientWidth, sh = stage.clientHeight;
+      const scale = Math.min(sw / INTERNAL_W, sh / INTERNAL_H);
+      const dw = Math.floor(INTERNAL_W * scale), dh = Math.floor(INTERNAL_H * scale);
+      const dxo = Math.floor((sw - dw) / 2), dyo = Math.floor((sh - dh) / 2);
+      ctx.drawImage(pbuf, dxo, dyo, dw, dh);
+
+      // HUD
+      updateHUD(dt);
+      if (((now | 0) % 500) === 0) updateMinimap();
+
+      // FPS
+      frames++; fsec += dt;
+      if (fsec >= 0.5) { fpsA = Math.round(frames / fsec); frames = 0; fsec = 0; fpsEl.textContent = `FPS: ${fpsA}`; }
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+
+</html>

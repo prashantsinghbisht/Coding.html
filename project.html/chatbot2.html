@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced AI Chatbot</title>
+
+  <!-- ========== Styles ========== -->
+  <style>
+    :root {
+      --primary: #2b6cb0;
+      --primary-dark: #2c5282;
+      --surface: #ffffff;
+      --surface-alt: #f7fafc;
+      --text-light: #ffffff;
+      --text-dark: #1a202c;
+      --text-muted: #718096;
+      --shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      height: 100vh;
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: #e2e8f0;
+      display: grid;
+      place-items: center;
+      transition: background 0.3s;
+      align-items: center;
+    }
+
+    /* ====== App Rectangle ====== */
+    .app {
+      width: 1000px fixed;
+      /* rectangle layout */
+      height: 500px;
+      /* fixed rectangle */
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      /* sidebar + chat area */
+      display: flex;
+    }
+
+    /* ====== Sidebar (multi-chats) ====== */
+    .sidebar {
+      background: var(--surface-alt);
+      border-right: 1px solid #cbd5e0;
+      display: flex;
+      flex-direction: column;
+      height: 250px;
+    }
+
+    .sidebar header {
+      background: var(--primary);
+      color: var(--text-light);
+      padding: 16px 14px;
+      font-weight: 600;
+      position: relative;
+    }
+
+    .new-chat {
+      margin: 12px 12px 0 12px;
+      padding: 10px 12px;
+      background: var(--primary);
+      color: var(--text-light);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
+    }
+
+    .new-chat:hover {
+      background: var(--primary-dark);
+    }
+
+    .sessions {
+      overflow-y: auto;
+      padding: 10px 8px 16px 8px;
+      flex: 1;
+    }
+
+    .session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 10px;
+      margin: 8px 4px;
+      border-radius: 10px;
+      background: #edf2f7;
+      cursor: pointer;
+      transition: transform .05s ease, background 0.2s ease;
+    }
+
+    .session-item.active {
+      outline: 2px solid var(--primary);
+      background: #e6f0ff;
+    }
+
+    .session-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .session-title {
+      font-size: 0.95rem;
+      color: var(--text-dark);
+      font-weight: 600;
+    }
+
+    .session-time {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .session-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 2px 4px;
+      color: #4a5568;
+    }
+
+    .icon-btn:hover {
+      color: var(--primary-dark);
+    }
+
+    /* ====== Chat Area ====== */
+    .chat-area {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100%;
+    }
+
+    .chat-header {
+      background: var(--primary);
+      color: var(--text-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      position: relative;
+    }
+
+    .title {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dark-toggle {
+      height: 40px;
+      width: 40px;
+      border-radius: 30px;
+      transition: 0.4s ease;
+    }
+
+    .dark-toggle:hover {
+      transform: scale(1.2);
+    }
+
+    @keyframes fadeinAnimation {
+      to {
+        opacity: 1;
+      }
+    }
+
+    .export-btn {
+      background: var(--text-light);
+      color: var(--primary-dark);
+      border: none;
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 1rem;
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.25);
+      transition: 0.4s ease;
+    }
+
+    .export-btn:hover {
+      transform: scale(1.1);
+    }
+
+    @keyframes fadeinAnimation {
+      to {
+        opacity: 1;
+      }
+    }
+
+    .export-btn {
+      font-weight: 600;
+    }
+
+    .chat-box {
+      overflow-y: auto;
+      background: var(--surface-alt);
+      padding: 14px 12px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-message {
+      margin: 10px 0;
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 15px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+      animation: slideIn 0.25s ease;
+    }
+
+    .chat-message.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: var(--text-light);
+      border-bottom-right-radius: 0;
+    }
+
+    .chat-message.bot {
+      align-self: flex-start;
+      background: #e2e8f0;
+      color: var(--text-dark);
+      border-bottom-left-radius: 0;
+    }
+
+    .time-stamp {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-align: right;
+      user-select: none;
+    }
+
+    .tool-row {
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #edf2f7;
+      border-top: 1px solid #cbd5e0;
+      border-bottom: 1px solid #cbd5e0;
+    }
+
+    .tool-btn {
+      background: #fff;
+      border: 1px solid #cbd5e0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.4s ease;
+    }
+
+    .tool-btn:hover {
+      transform: scale(1.1);
+    }
+
+    @keyframes fadeinAnimation {
+      to {
+        opacity: 1;
+      }
+    }
+
+    .chat-input {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      background: #edf2f7;
+      border-top: 1px solid #cbd5e0;
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      background: #fff;
+    }
+
+    .chat-input button {
+      padding: 10px 16px;
+      background: var(--primary);
+      color: var(--text-light);
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .chat-input button:hover {
+      background: var(--primary-dark);
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateY(18px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: .2
+      }
+
+      50% {
+        opacity: 1
+      }
+    }
+
+    .dot {
+      animation: blink 1s infinite;
+    }
+
+    .dot:nth-child(2) {
+      animation-delay: .2s
+    }
+
+    .dot:nth-child(3) {
+      animation-delay: .4s
+    }
+
+    /* ====== Modal (Math) ====== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .4);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .modal {
+      width: 520px;
+      max-width: 92vw;
+      background: var(--surface);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .modal h3 {
+      margin: 0;
+      color: var(--text-dark);
+    }
+
+    .modal small {
+      color: var(--text-muted);
+    }
+
+    .modal .row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .modal button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .ghost {
+      background: #edf2f7;
+    }
+
+    /* ====== Dark Mode ====== */
+    body.dark {
+      background: #1a202c;
+    }
+
+    body.dark .app {
+      background: #2d3748;
+    }
+
+    body.dark .sidebar {
+      background: #1f2733;
+      border-right-color: #2a3240;
+    }
+
+    body.dark .session-item {
+      background: #2d3748;
+      color: #e2e8f0;
+    }
+
+    body.dark .session-item.active {
+      background: #253149;
+    }
+
+    body.dark .chat-box {
+      background: #1a202c;
+    }
+
+    body.dark .tool-row,
+    body.dark .chat-input {
+      background: #2d3748;
+      border-top-color: #3a4452;
+      border-bottom-color: #3a4452;
+    }
+
+    body.dark .chat-input input {
+      background: #4a5568;
+      color: #fff;
+      border: 1px solid #718096;
+    }
+
+    body.dark .chat-input button {
+      background: #4c51bf;
+    }
+
+    body.dark .chat-message.bot {
+      background: #4a5568;
+      color: #e2e8f0;
+    }
+
+    body.dark .chat-message.user {
+      background: #805ad5;
+    }
+
+    /* ====== Responsive ====== */
+    @media (max-width: 1100px) {
+      .app {
+        width: 92vw;
+        height: 88vh;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <!-- ====== Sidebar: multi sessions ====== -->
+    <aside class="sidebar">
+      <header>
+        Sessions
+      </header>
+      <button class="new-chat" id="new-chat">+ New Chat</button>
+      <div class="sessions" id="sessions"></div>
+    </aside>
+
+    <!-- ====== Chat Area ====== -->
+    <section class="chat-area">
+      <div class="chat-header">
+        <div class="title" id="chat-title">Advanced AI Chatbot</div>
+        <div class="header-actions">
+          <button class="export-btn" id="export-btn" title="Export this chat to .txt">Export</button>
+          <button class="dark-toggle" id="dark-toggle" title="Toggle dark mode">🌙</button>
+        </div>
+      </div>
+
+      <div class="tool-row">
+        <button class="tool-btn" id="listen-btn" title="Voice input">🎤 Listen</button>
+        <button class="tool-btn" id="math-btn" title="Open math solver">∑ Math</button>
+        <button class="tool-btn" id="tips-btn" title="Random tip or quote">💡 Inspire</button>
+      </div>
+
+      <div class="chat-box" id="chat-box"></div>
+
+      <div class="chat-input">
+        <input type="text" id="user-input" placeholder="Ask anything " />
+        <button id="send-btn">Send</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ====== Math Modal ====== -->
+  <div class="modal-backdrop" id="math-modal">
+    <div class="modal">
+      <h3>Math Solver</h3>
+      <small>Supports: +, -, *, /, parentheses, percentages (e.g., 12% of 450), and basic algebra like <b>2x + 3 =
+          11</b>.</small>
+      <div class="row">
+        <input id="math-input" placeholder="Enter expression, e.g., (25+5)*3 or 2x+3=7" />
+        <button class="primary" id="math-eval">Compute</button>
+        <button class="ghost" id="math-close">Close</button>
+      </div>
+      <div id="math-result" style="min-height:22px;color:var(--text-dark);"></div>
+    </div>
+  </div>
+
+  <!-- ========== Scripts ========== -->
+  <script>
+    // ====== DOM refs ======
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("user-input");
+    const sendBtn = document.getElementById("send-btn");
+    const darkToggle = document.getElementById("dark-toggle");
+    const exportBtn = document.getElementById("export-btn");
+    const listenBtn = document.getElementById("listen-btn");
+    const mathBtn = document.getElementById("math-btn");
+    const tipsBtn = document.getElementById("tips-btn");
+
+    const sessionsEl = document.getElementById("sessions");
+    const newChatBtn = document.getElementById("new-chat");
+    const chatTitle = document.getElementById("chat-title");
+
+    const mathModal = document.getElementById("math-modal");
+    const mathInput = document.getElementById("math-input");
+    const mathEval = document.getElementById("math-eval");
+    const mathClose = document.getElementById("math-close");
+    const mathResult = document.getElementById("math-result");
+
+    // ====== Emoji Map & Tone ======
+    let jokeIndex = 0;
+    let tone = "formal";
+    const emojiMap = { ":)": "😊", ":(": "😞", ":D": "😄", ":P": "😛", "<3": "❤️" };
+
+    // ====== Tips datasets ======
+    const jokes = [
+      "Why don’t scientists trust atoms? Because they make up everything!",
+      "Why did the programmer quit his job? Because he didn’t get arrays!",
+      "How do robots pay for things? With cache!",
+      "Why is JavaScript sad? Because it can’t 'null' its feelings.",
+      "Why don’t skeletons fight each other? They don’t have the guts!",
+      "Debugging: Removing needles from the haystack you just added.",
+      "Why do Python programmers wear glasses? Because they don’t C#.",
+      "A SQL query walks into a bar, walks up to two tables and asks: 'Can I join you?'",
+      "I told my computer I needed a break, and it said 'No problem — I’ll go to sleep.'",
+      "Why did the function return early? It had a lot of arguments.",
+      "Why was the developer bankrupt? Because he used up all his cache.",
+      "What’s a programmer’s favorite hangout? The Foo Bar.",
+      "Why don’t skeletons fight each other? They don’t have the guts.",
+      "I told my wife she should embrace her mistakes. She gave me a hug.",
+      "Why did the math book look sad? Because it had too many problems.",
+      "Why can’t your nose be 12 inches long? Because then it’d be a foot.",
+      "Why don’t eggs tell jokes? They’d crack each other up.",
+      "I only know 25 letters of the alphabet. I don’t know y.",
+      "Parallel lines have so much in common… it’s a shame they’ll never meet.",
+      "Why did the scarecrow win an award? Because he was outstanding in his field.",
+      "Why did the coffee file a police report? It got mugged.",
+      "Why was 6 afraid of 7? Because 7, 8, 9.",
+      "I told my computer I needed a break, and it froze.",
+      "What do you call fake spaghetti? An impasta.",
+      "How does the ocean say hi? It waves.",
+      "Why did the photo go to jail? It was framed.",
+      "Why was the broom late? It swept in.",
+      "Why was the stadium so hot? All the fans left.",
+      "Why was the computer cold? It left its Windows open.",
+      "Why did the student eat his homework? The teacher said it was a piece of cake.",
+      "What’s a tree’s favorite drink? Root beer.",
+      "Why did the golfer bring two pairs of pants? In case he got a hole in one."
+    ];
+
+    const quotes = [
+      "Success is not in what you have, but who you are. — Bo Bennett",
+      "The only way to do great work is to love what you do. — Steve Jobs",
+      "It always seems impossible until it’s done. — Nelson Mandela",
+      "Whether you think you can or you think you can’t, you’re right. — Henry Ford",
+      "Do one thing every day that scares you. — Eleanor Roosevelt",
+      "If you are not embarrassed by the first version of your product, you’ve launched too late. — Reid Hoffman",
+      "The best time to plant a tree was 20 years ago. The second best time is now. — Chinese Proverb",
+      "Opportunities don’t happen, you create them. — Chris Grosser",
+      "The best way to predict the future is to create it. – Abraham Lincoln",
+      "Do what you can, with what you have, where you are. – Theodore Roosevelt",
+      "Don’t count the days, make the days count. – Muhammad Ali",
+      "Success is not final, failure is not fatal: It is the courage to continue that counts. – Winston Churchill",
+      "Believe you can and you're halfway there. – Theodore Roosevelt",
+      "It does not matter how slowly you go as long as you do not stop. – Confucius",
+      "Everything you’ve ever wanted is on the other side of fear. – George Addair",
+      "Opportunities don't happen. You create them. – Chris Grosser",
+      "The secret of getting ahead is getting started. – Mark Twain",
+      "Hardships often prepare ordinary people for an extraordinary destiny. – C.S. Lewis",
+      "I never dream of success. I worked for it. – Estee Lauder",
+      "If you can dream it, you can do it. – Walt Disney",
+      "The only limit to our realization of tomorrow is our doubts of today. – Franklin D. Roosevelt",
+      "Don’t watch the clock; do what it does. Keep going. – Sam Levenson",
+      "Act as if what you do makes a difference. It does. – William James",
+      "Dream big and dare to fail. – Norman Vaughan",
+      "You miss 100% of the shots you don’t take. – Wayne Gretzky",
+      "Fall seven times and stand up eight. – Japanese Proverb",
+      "Your time is limited, so don’t waste it living someone else’s life. – Steve Jobs",
+      "Hustle in silence and let your success make the noise."
+    ];
+
+    const financeTips = [
+      "Pay yourself first: automate savings before spending.",
+      "Diversify: don’t put all your eggs in one basket.",
+      "Keep an emergency fund covering 6 months of expenses.",
+      "Avoid high-interest debt; pay credit cards in full.",
+      "Invest for the long term; time in market beats timing the market.",
+      "Review expenses monthly and trim non-essentials.",
+      "Use low-cost index funds to reduce fees.",
+      "Increase income by upgrading skills; don’t rely solely on cutting costs."
+    ];
+
+    const stockTips = [
+      "Have a thesis before buying; know why you own it.",
+      "Use position sizing to manage risk; never bet the house.",
+      "Volatility is normal; focus on business fundamentals.",
+      "Don’t chase hype; stick to your plan.",
+      "Set stop-loss or mental exit rules to avoid large drawdowns.",
+      "Rebalance periodically to lock in gains and control risk.",
+      "Earnings quality matters more than headline growth.",
+      "Study moats: cost advantages, networks, switching costs."
+    ];
+    const greetings = [
+      "Hey! How can I help you today?",
+      "Hey there! How can I assist you today?",
+      "Heyy! How can I help you today?",
+      "Hello there! How may I assist you today?"
+    ];
+
+    // ====== Storage helpers (multi-session like ChatGPT) ======
+    const SESSIONS_KEY = "chatx.sessions";
+    const THEME_KEY = "chatx.theme";
+
+    function uid() { return "s_" + Math.random().toString(36).slice(2) + Date.now().toString(36); }
+
+    function loadSessions() {
+      try { return JSON.parse(localStorage.getItem(SESSIONS_KEY) || "[]"); } catch { return []; }
+    }
+
+    function saveSessions(list) {
+      localStorage.setItem(SESSIONS_KEY, JSON.stringify(list));
+    }
+
+    function getSessionById(id) { return loadSessions().find(s => s.id === id); }
+
+    function saveMessageToSession(id, msg) {
+      const all = loadSessions();
+      const ix = all.findIndex(s => s.id === id);
+      if (ix === -1) return;
+      all[ix].messages.push(msg);
+      all[ix].updatedAt = Date.now();
+      // auto-title first user message
+      if (!all[ix].titleSet && msg.sender === 'user') {
+        all[ix].title = (msg.message || 'New Chat').slice(0, 30);
+        all[ix].titleSet = true;
+      }
+      saveSessions(all);
+    }
+
+    function createSession() {
+      const id = uid();
+      const session = { id, title: "New Chat", titleSet: false, createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+      const sessions = loadSessions();
+      sessions.unshift(session); // newest first
+      saveSessions(sessions);
+      return id;
+    }
+
+    function deleteSession(id) {
+      const sessions = loadSessions().filter(s => s.id !== id);
+      saveSessions(sessions);
+    }
+
+    function renameSession(id, newTitle) {
+      const sessions = loadSessions();
+      const s = sessions.find(x => x.id === id);
+      if (s) { s.title = newTitle || s.title; s.updatedAt = Date.now(); saveSessions(sessions); }
+    }
+
+    function renderSessions(activeId) {
+      const sessions = loadSessions();
+      sessionsEl.innerHTML = "";
+      sessions.forEach(s => {
+        const el = document.createElement('div');
+        el.className = 'session-item' + (s.id === activeId ? ' active' : '');
+        el.dataset.id = s.id;
+        el.innerHTML = `
+          <div class="session-meta">
+            <div class="session-title">${escapeHtml(s.title)}</div>
+            <div class="session-time">${new Date(s.updatedAt).toLocaleString()}</div>
+          </div>
+          <div class="session-actions">
+            <button class="icon-btn rename" title="Rename">✏️</button>
+            <button class="icon-btn export" title="Export">📄</button>
+            <button class="icon-btn delete" title="Delete">🗑️</button>
+          </div>`;
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('.icon-btn')) return; // handled by buttons
+          loadSessionIntoUI(s.id);
+        });
+        el.querySelector('.rename').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const title = prompt('Rename chat:', s.title);
+          if (title) { renameSession(s.id, title); renderSessions(currentSessionId); chatTitle.textContent = title; }
+        });
+        el.querySelector('.export').addEventListener('click', (e) => {
+          e.stopPropagation();
+          exportSession(s);
+        });
+        el.querySelector('.delete').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const ok = confirm('Delete this chat?');
+          if (ok) { deleteSession(s.id); if (s.id === currentSessionId) { currentSessionId = ensureActiveSession(); } renderSessions(currentSessionId); loadSessionIntoUI(currentSessionId); }
+        });
+        sessionsEl.appendChild(el);
+      });
+    }
+
+    function ensureActiveSession() {
+      let sessions = loadSessions();
+      if (sessions.length === 0) return createSession();
+      return sessions[0].id; // most recent
+    }
+
+    let currentSessionId = null;
+
+    function loadSessionIntoUI(id) {
+      currentSessionId = id;
+      renderSessions(currentSessionId);
+      const s = getSessionById(id);
+      chatTitle.textContent = s?.title || 'Advanced AI Chatbot';
+      chatBox.innerHTML = '';
+      (s?.messages || []).forEach(m => appendMessage(m.sender, m.message, new Date(m.time)));
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // ====== Messaging ======
+    function sendMessage() {
+      const rawText = userInput.value.trim();
+      if (!rawText) return;
+      const text = replaceEmojis(rawText);
+      const now = new Date();
+      appendMessage('user', text, now);
+      saveMessageToSession(currentSessionId, { sender: 'user', message: text, time: now.toISOString() });
+      userInput.value = '';
+      userInput.focus();
+
+      setTimeout(() => {
+        appendLoading();
+        setTimeout(() => {
+          removeLoading();
+          const reply = getBotReply(text);
+          appendMessage('bot', reply);
+          saveMessageToSession(currentSessionId, { sender: 'bot', message: reply, time: new Date().toISOString() });
+        }, 900);
+      }, 200);
+    }
+
+    function appendMessage(sender, message, when = new Date()) {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'chat-message ' + sender;
+      msgDiv.innerHTML = `${linkify(escapeHtml(message))}<span class="time-stamp">${timeHHMM(when)}</span>`;
+      chatBox.appendChild(msgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function appendLoading() {
+      const loading = document.createElement('div');
+      loading.className = 'chat-message bot';
+      loading.id = 'loading';
+      loading.innerHTML = `Typing<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>`;
+      chatBox.appendChild(loading);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+    function removeLoading() { const el = document.getElementById('loading'); if (el) el.remove(); }
+
+    function timeHHMM(d) {
+      return new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function toggleDarkMode() { document.body.classList.toggle('dark'); localStorage.setItem(THEME_KEY, document.body.classList.contains('dark') ? 'dark' : 'light'); }
+
+    function replaceEmojis(text) {
+      Object.keys(emojiMap).forEach(key => {
+        const regex = new RegExp(key.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1"), 'g');
+        text = text.replace(regex, emojiMap[key]);
+      });
+      return text;
+    }
+
+    function linkify(str) {
+      return str.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1<\/a>');
+    }
+    function escapeHtml(str) {
+      return (str + "").replace(/[&<>"]+/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[s]));
+    }
+
+    // ====== Command & Reply Logic ======
+    function getBotReply(input) {
+      const text = input.toLowerCase().trim();
+
+      // --- Commands ---
+      if (text === '/clear') { clearCurrentChat(); return 'Chat cleared for this session.'; }
+      if (text === '/help') {
+        return `Commands: /clear, /about, time, joke, quote, finance, stock market, calc: <expr>, solve: <equation>.`;
+      }
+      if (text === '/about') { return "I'm ChatBotX v3.0 – an offline demo built with HTML/CSS/JavaScript."; }
+
+      // --- Math shortcuts ---
+      if (text.startsWith('calc:')) {
+        const expr = input.slice(5).trim();
+        try { return 'Result: ' + smartCalc(expr); } catch (e) { return 'Error: ' + e.message; }
+      }
+      if (text.startsWith('solve:')) {
+        const eq = input.slice(6).trim();
+        const res = solveLinear(eq);
+        return res.ok ? `x = ${res.x}` : `Unable to solve. ${res.msg || ''}`;
+      }
+
+      // joke/quote/tips
+      if (text.includes('joke')) { const r = jokes[jokeIndex++ % jokes.length]; return r; }
+      if (text.includes('quote') || text.includes('motivation')) { return quotes[Math.floor(Math.random() * quotes.length)]; }
+      if (text.includes('finance')) { return financeTips[Math.floor(Math.random() * financeTips.length)]; }
+      if (text.includes('stock market') || text.includes('stocks') || text.includes('stock')) { return stockTips[Math.floor(Math.random() * stockTips.length)]; }
+      if (text.includes('hey') || text.includes('heyy') || text.includes('hii') || text.includes('hi') || text.includes('hello') || text.includes('helllooo')) { return greetings[Math.floor(Math.random() * greetings.length)]; }
+      if (text.includes('I dont need help') || text.includes('I dont want help') || text.includes('i dont need help') || text.includes('i dont want help')) return "Ok! If you want any kind of help, I am here.";
+
+      if (text.includes('your name') || text.includes('who are you'))
+        return "I'm ChatBotX, your smart assistant.";
+
+      if (text.includes('how are you'))
+        return "I'm doing great! How can I assist you?";
+
+      if (/(fine|good|great|awesome|fantastic|excellent)/.test(text))
+        return 'Glad to hear that. What would you like to do next?';
+
+      if (text.includes('ok')) return "Got it. I'm here if you need anything.";
+      if (text.includes("i am bored"))
+        return 'Would you like to hear a joke, a finance tip, or a motivational quote?';
+      if (/(bye|see u|see you|by| good by| good bye)/.test(text))
+        return 'Take care! Ping me anytime.';
+
+      if (/(how u doing|how are you doing|how are u doing|how you doing|how things going)\b/.test(text))
+        return "I'm doing great. Ask me for any kind of help or just chatting.";
+
+      // time & simple utilities
+      if (text.includes('time'))
+        return 'The current time is ' + timeHHMM(new Date());
+      if (text.includes('weather'))
+        return "I can't check weather right now. Please try a weather app.";
+
+      if (text.includes('wow'))
+        return "I'm glad that you liked it. If you want any kind of help I am here.";
+
+      // language filtering
+      const badWords = ["fuck", "nigga", "bitch", "motherfucker", "asshole", "shit", "damn"];
+      if (badWords.some(w => text.includes(w))) return '⚠️ Please use respectful language. I am here to help.';
+
+      return "I'm not sure how to respond to that. ";
+    }
+
+    // ====== Math Engine ======
+    // smartCalc handles %, 'of', and basic arithmetic with JS evaluator in a safe-ish wrapper
+    function smartCalc(raw) {
+      let expr = raw.replace(/of/gi, '*'); // allow '12% of 450' -> '12% * 450'
+      // Convert percent like '12%' to '*0.12' when followed by number or end
+      expr = expr.replace(/([0-9]+(?:\.[0-9]+)?)%/g, (m, p1) => `(${p1}/100)`);
+      // allow ^ as power
+      expr = expr.replace(/\^/g, '**');
+      // Safety: only numbers, ops, parentheses, x, spaces
+      if (!/^[0-9+\-*/().\s**]*$/.test(expr)) {
+        throw new Error('Unsupported characters in expression.');
+      }
+      // Evaluate
+      // eslint-disable-next-line no-new-func
+      const val = Function(`"use strict"; return (${expr});`)();
+      if (Number.isFinite(val)) return Number(val.toFixed(10)) * 1; // trim fp noise
+      throw new Error('Invalid expression.');
+    }
+
+    // Solve linear equations in one variable x: ax + b = c (very simple parser)
+    function solveLinear(eq) {
+      const parts = eq.replace(/\s+/g, '').replace(/−/g, '-').split('=');
+      if (parts.length !== 2) return { ok: false, msg: 'Use the form ax + b = c' };
+      const [L, R] = parts;
+      const left = parseLinearSide(L);
+      const right = parseLinearSide(R);
+      if (!left.ok || !right.ok) return { ok: false, msg: 'Only simple linear terms like 2x, -3, +5 are supported.' };
+      const a = left.coeff - right.coeff; // bring to left
+      const b = right.const - left.const; // move constants to right
+      if (Math.abs(a) < 1e-12) return { ok: false, msg: 'No unique solution (a = 0).' };
+      return { ok: true, x: +(b / a).toFixed(10) };
+    }
+
+    function parseLinearSide(s) {
+      // normalize +-
+      s = s.replace(/([+-])/g, ' $1').replace(/^\s+/, '');
+      // turn lone 'x' into '1x' and '-x' into '-1x'
+      s = s.replace(/(^|\s)\+/g, ' ').replace(/(^|\s)-/g, ' -');
+      s = s.replace(/(^|\s)x/g, ' $11x').replace(/(^|\s)-x/g, ' $1-1x');
+      let coeff = 0, constant = 0;
+      const terms = s.trim().split(/\s+/).filter(Boolean);
+      for (let t of terms) {
+        if (/x$/i.test(t)) {
+          const num = t.slice(0, -1);
+          const v = parseFloat(num);
+          if (Number.isNaN(v)) return { ok: false };
+          coeff += v;
+        } else {
+          const v = parseFloat(t);
+          if (Number.isNaN(v)) return { ok: false };
+          constant += v;
+        }
+      }
+      return { ok: true, coeff, const: constant };
+    }
+
+    // ====== Export ======
+    function exportSession(session) {
+      const lines = [];
+      (session.messages || []).forEach(m => {
+        const t = new Date(m.time).toLocaleString();
+        lines.push(`[${t}] ${m.sender.toUpperCase()}: ${m.message}`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (session.title || 'chat') + '.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    // ====== Clear current chat ======
+    function clearCurrentChat() {
+      const sessions = loadSessions();
+      const s = sessions.find(x => x.id === currentSessionId);
+      if (s) { s.messages = []; s.updatedAt = Date.now(); saveSessions(sessions); }
+      chatBox.innerHTML = '';
+    }
+
+    // ====== Voice Input (Speech-to-Text) ======
+    let recognizing = false;
+    let recognition;
+    if ('webkitSpeechRecognition' in window) {
+      recognition = new webkitSpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'en-US';
+      recognition.onresult = (event) => {
+        const transcript = Array.from(event.results).map(r => r[0].transcript).join(' ');
+        userInput.value = (userInput.value + ' ' + transcript).trim();
+      };
+      recognition.onend = () => { recognizing = false; listenBtn.textContent = '🎤 Listen'; };
+    }
+
+    function toggleListening() {
+      if (!recognition) { alert('Speech recognition not supported in this browser.'); return; }
+      if (recognizing) { recognition.stop(); recognizing = false; listenBtn.textContent = '🎤 Listen'; return; }
+      recognizing = true; listenBtn.textContent = '🛑 Stop'; recognition.start();
+    }
+
+    // ====== Inspire button ======
+    function randomInspire() {
+      const pools = [quotes, financeTips, stockTips, jokes];
+      const pool = pools[Math.floor(Math.random() * pools.length)];
+      const item = pool[Math.floor(Math.random() * pool.length)];
+      appendMessage('bot', item);
+      saveMessageToSession(currentSessionId, { sender: 'bot', message: item, time: new Date().toISOString() });
+    }
+
+    // ====== Event Listeners ======
+    sendBtn.addEventListener('click', sendMessage);
+    userInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+    darkToggle.addEventListener('click', toggleDarkMode);
+    exportBtn.addEventListener('click', () => { const s = getSessionById(currentSessionId); if (s) exportSession(s); });
+    listenBtn.addEventListener('click', toggleListening);
+    tipsBtn.addEventListener('click', randomInspire);
+
+    // Math modal
+    mathBtn.addEventListener('click', () => { mathModal.style.display = 'flex'; setTimeout(() => mathInput.focus(), 50); });
+    mathClose.addEventListener('click', () => { mathModal.style.display = 'none'; mathResult.textContent = ''; mathInput.value = ''; });
+    mathEval.addEventListener('click', () => { evalMathFromModal(); });
+    mathInput.addEventListener('keypress', e => { if (e.key === 'Enter') evalMathFromModal(); });
+    function evalMathFromModal() {
+      const q = mathInput.value.trim();
+      if (!q) return;
+      if (q.includes('=')) { const ans = solveLinear(q); mathResult.textContent = ans.ok ? `x = ${ans.x}` : ans.msg || 'Unable to solve.'; }
+      else { try { mathResult.textContent = 'Result: ' + smartCalc(q); } catch (e) { mathResult.textContent = 'Error: ' + e.message; } }
+    }
+
+    // Sidebar: new chat
+    newChatBtn.addEventListener('click', () => {
+      const id = createSession();
+      renderSessions(id);
+      loadSessionIntoUI(id);
+      // greet message
+      const hello = 'New chat created. Ask anything';
+      appendMessage('bot', hello);
+      saveMessageToSession(id, { sender: 'bot', message: hello, time: new Date().toISOString() });
+    });
+
+    // ====== Boot ======
+    (function init() {
+      // theme restore
+      const theme = localStorage.getItem(THEME_KEY);
+      if (theme === 'dark') document.body.classList.add('dark');
+
+      // ensure at least one session exists
+      currentSessionId = ensureActiveSession();
+      renderSessions(currentSessionId);
+      loadSessionIntoUI(currentSessionId);
+
+      // If empty session, show a welcome message once
+      const s = getSessionById(currentSessionId);
+      if (s && s.messages.length === 0) {
+        const welcome = "Hey there! How can I assist you today ?";
+        appendMessage('bot', welcome);
+        saveMessageToSession(currentSessionId, { sender: 'bot', message: welcome, time: new Date().toISOString() });
+      } 
+    })();
+    // Example: send message to Python backend
+    async function sendToPython(message, sessionId) {
+      const res = await fetch("http://localhost:5000/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, session_id: sessionId })
+      });
+      return res.json( );
+    }
+
+  </script>
+</body>
+
+</html>

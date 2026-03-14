@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator</title>
+</head>
+<style>
+    body{
+        background-color: antiquewhite;
+        color:black;
+        align-items:center;
+        justify-items:center;
+    }
+</style>
+<body>
+     <form style-="text-align:center">
+        <input type="text" id="display" size="20px 30px" name="display"
+        style= "background-color:white;
+        color: black;
+        padding: 3px;
+        border-radius: 5px;
+        ">
+        </form>
+        <form>
+    <button type="button" value="AC" onclick="display.value =''">AC</button>
+     <button type="button" value="DE" onclick="display.value =display.value.toString().slice(0,-1) ">DE</button>
+      <button type="button" value="." onclick="display.value +='.'">.</button>
+      <button type="button" value="/" onclick="display.value +='/'">/</button>
+</form>
+        <form>
+    <button type="button" value="7" size="4px" onclick="display.value +='7'"> 7</button>
+     <button type="button" value="8" size="4px" onclick="display.value +='8'">8</button>
+      <button type="button" value="9"  size="4px" onclick="display.value +='9'">9</button>
+      <button type="button" value="*"  size="4px" onclick="display.value +='*'">*</button>
+
+</form>
+<form>
+    <button type="button" value="4" size="4px" onclick="display.value +='4'">4</button>
+     <button type="button" value="5" size="4px" onclick="display.value +='5'">5</button>
+      <button type="button" value="6"  size="4px" onclick="display.value +='6'">6</button>
+      <button type="button" value="-"  size="4px" onclick="display.value +='-'">-</button>
+</form>
+<form>
+    <button type="button" value="1" size="4px" onclick="display.value +='1'">1</button>
+     <button type="button" value="2" size="4px" onclick="display.value +='2'">2</button>
+      <button type="button" value="3"  size="4px" onclick="display.value +='3'">3</button>
+      <button type="button" value="+"  size="4px" onclick="display.value +='+'">+</button>
+</form>
+<form>
+    <button type="button" value="00" size="4px" onclick="display.value +='00'">00</button>
+     <button type="button" value="0" size="4px" onclick="display.value +='0'">0</button>
+      <button type="button" value="="  size="4px" class="equal" onclick="display.value =eval(display.value)">=</button>
+</form>
+<style>
+    button{
+        background-color:white;
+        height: 25px ;
+        width:30px;
+        color: black;
+        padding:2px;
+        border: 2px solid black;
+        border-radius: 3px;
+        box-shadow: 2px 2px 5px gray;
+        margin-top: 3px;
+        
+    }
+    input{
+        background-color: white;
+        color:black;
+        height: 30px;
+        width: 130px;
+        border-radius: 5px;
+        box-shadow: 2px 2px 5px gray;
+        display:flex;
+        justify-content:flex-end;
+        margin: 10px 0;
+    }
+    form button.equal{
+        width:65px;
+    }
+</style>
+    
+</body>
+</html>

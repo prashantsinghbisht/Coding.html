@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="fwhole.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body class="SignUpBody">
+    <nav class="navbar">
+        <div class="head">Capes Lock</div>
+    </nav>
+    <div class="mainSignUp" id="mainSignUp">
+        <div class="headmainSignUp">
+            <h2>Create an account</h2>
+        </div>
+        <input type="email" id="emailInp" placeholder="Email" class="emailInputSignUp">
+        <input type="text" id="nameInp" placeholder="Name" class="emailInputSignUp">
+        <div class="message">Already a user ?<span id="optionSignIn" class="optionSignIn"> Sign In</span></div>
+        <button id="submitButtonSignUp" class="submitOtp">Sign Up</button>
+        <div id="messageBoxSignUp"></div>
+    </div>
+    <div class="mainSignIn" id="mainSignIn">
+        <h2>Log In or Sign Up </h2>
+        <p>For better tools and experience</p>
+        <div class="signInDiv">Continue with Google</div>
+        <div class="signInDiv">Continue with MicroSoft</div>
+        <div class="signInDiv">Continue with Apple</div>
+    </div>
+    <script src="fwhole.js"></script>
+</body>
+
+</html>
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Professional Input UI</title>
+
+    <style>
+        :root {
+            --bg: #f6f7fb;
+            --card: #ffffff;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #d1d5db;
+            --focus: #2563eb;
+            --error: #dc2626;
+            --success: #16a34a;
+            --radius: 12px;
+            --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font);
+        }
+
+        body {
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            color: var(--text);
+        }
+
+        .form-card {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card);
+            border: 1px solid #e5e7eb;
+            border-radius: var(--radius);
+            padding: 28px;
+        }
+
+        .form-title {
+            font-size: 20px;
+            font-weight: 650;
+            margin-bottom: 6px;
+            letter-spacing: -0.2px;
+        }
+
+        .form-subtitle {
+            font-size: 14px;
+            color: var(--muted);
+            margin-bottom: 22px;
+            line-height: 1.4;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            background: #fff;
+            transition: border 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--focus);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+        }
+
+        .input-icon {
+            width: 18px;
+            height: 18px;
+            opacity: 0.55;
+            flex-shrink: 0;
+        }
+
+        input {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text);
+            background: transparent;
+        }
+
+        input::placeholder {
+            color: #9ca3af;
+            font-weight: 500;
+        }
+
+        .helper {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        /* Optional states */
+        .input-wrapper.error {
+            border-color: rgba(220, 38, 38, 0.7);
+        }
+
+        .input-wrapper.error:focus-within {
+            box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+        }
+
+        .error-text {
+            font-size: 12px;
+            color: var(--error);
+        }
+
+        .input-wrapper.success {
+            border-color: rgba(22, 163, 74, 0.7);
+        }
+
+        .input-wrapper.success:focus-within {
+            box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.12);
+        }
+
+        .btn {
+            width: 100%;
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: 650;
+            cursor: pointer;
+            background: var(--focus);
+            color: white;
+            transition: transform 0.1s ease, opacity 0.2s ease;
+        }
+
+        .btn:hover {
+            opacity: 0.92;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .footer-text {
+            margin-top: 14px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .footer-text a {
+            color: var(--focus);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer-text a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="form-card">
+        <div class="form-title">Sign in to your account</div>
+        <div class="form-subtitle">
+            Enter your email address below to continue.
+        </div>
+
+        <div class="input-group">
+            <label for="email">Email</label>
+
+            <div class="input-wrapper">
+                 Minimal professional icon 
+                 <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"
+                        d="M21.75 7.5v9a2.25 2.25 0 0 1-2.25 2.25H4.5A2.25 2.25 0 0 1 2.25 16.5v-9A2.25 2.25 0 0 1 4.5 5.25h15A2.25 2.25 0 0 1 21.75 7.5Z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M3 7.5l9 6.75L21 7.5" />
+                </svg>
+
+                <input id="email" type="email" placeholder="you@company.com" />
+            </div>
+
+            <div class="helper">Use your work email to access your dashboard.</div>
+        </div>
+
+        <div class="input-group">
+            <label for="password">Password</label>
+
+            <div class="input-wrapper">
+     Lock icon -->
+<!-- <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"
+                        d="M16.5 10.5V7.875a4.5 4.5 0 1 0-9 0V10.5" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"
+                        d="M6.75 10.5h10.5A2.25 2.25 0 0 1 19.5 12.75v6A2.25 2.25 0 0 1 17.25 21H6.75A2.25 2.25 0 0 1 4.5 18.75v-6A2.25 2.25 0 0 1 6.75 10.5Z" />
+                </svg>
+
+                <input id="password" type="password" placeholder="Enter your password" />
+            </div>
+
+            <div class="helper">Minimum 8 characters recommended.</div>
+        </div>
+
+        <button class="btn">Continue</button>
+
+        <div class="footer-text">
+            Forgot password? <a href="#">Reset here</a>
+        </div>
+    </div>
+
+</body>
+
+</html>   --> -->

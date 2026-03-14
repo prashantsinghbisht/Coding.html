@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatbotX - Smart Chat Assistant</title>
+  <style>
+    :root {
+      --primary: #2b6cb0;
+      --background: #1a1a1a;
+      --text: #f0f0f0;
+      --accent: #8fc3ff;
+      --error: #ff4d4d;
+      --success: #28a745;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+    }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 40px;
+      background-color: #333;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .navbar a {
+      color: white;
+      text-decoration: none;
+      padding: 10px 20px;
+      background-color: #444;
+      border-radius: 10px;
+      transition: background-color 0.3s;
+    }
+
+    .navbar a:hover {
+      background-color: var(--primary);
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 2.5rem;
+      color: var(--accent);
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      align-items: flex-start;
+    }
+
+    .info-box {
+      flex: 1;
+      min-width: 300px;
+      background-color: #2a2a2a;
+      padding: 20px;
+      border-radius: 20px;
+      margin: 20px;
+      border: 1px solid #555;
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    }
+
+    .info-box p {
+      line-height: 1.6;
+    }
+
+    .info-box a {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .signup-box {
+      flex: 0.2;
+      min-width: 320px;
+      background-color: #3a3a3a;
+      padding: 25px;
+      border-radius: 20px;
+      margin: 20px;
+      border: 1px solid #555;
+    }
+
+    .signup-box h2 {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      background-color: #555;
+      color: var(--text);
+    }
+
+    .form-group input::placeholder {
+      color: #bbb;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--primary);
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    
+    .submit-btn:hover {
+      background-color: #1e4f91;
+    }
+
+    .message {
+      text-align: center;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    .error {
+      color: var(--error);
+    }
+
+    .success {
+      color: var(--success);
+    }
+
+    @media screen and (max-width: 768px) {
+      .container {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="navbar">
+    <a href="About%20Uss.html" target="_blank">Home</a>
+    <a href="chatbot2.html" target="_blank">Use Chatbot</a>
+  </div>
+
+  <h1>Introducing ChatbotX</h1>
+
+  <div class="container">
+    <div class="info-box">
+      <p>
+        ChatbotX is your intelligent chat companion designed for fast responses, helpful answers, and friendly interactions.
+        You can use it for greetings, checking time, and general conversation — all for free!
+      </p>
+      <p>
+        Please read our <a href="privacychat.html">Privacy Policy</a> before starting.
+        If you have any suggestions or feedback, mail us at: <strong>pxyz@gmail.com</strong>.
+      </p>
+    </div>
+
+    <div class="signup-box">
+      <h2>Signup</h2>
+      <form id="signupForm">
+        <div class="form-group">
+          <input type="text" id="name" placeholder="Your Name" required />
+        </div>
+        <div class="form-group">
+          <input type="email" id="email" placeholder="Your Email" required />
+        </div>
+        <div class="form-group">
+          <input type="password" id="password" placeholder="Your Password" required />
+        </div>
+        <button type="submit" class="submit-btn">Submit</button>
+        <div id="message" class="message"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const form = document.getElementById("signupForm");
+      const nameInput = document.getElementById("name");
+      const emailInput = document.getElementById("email");
+      const passwordInput = document.getElementById("password");
+      const messageBox = document.getElementById("message");
+
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const name = nameInput.value.trim();
+        const email = emailInput.value.trim();
+        const password = passwordInput.value.trim();
+
+        if (name.length < 2) {
+          showMessage("Name must be at least 2 characters.", "error");
+          return;
+        }
+
+        if (!emailPattern.test(email)) {
+          showMessage("Please enter a valid email address.", "error");
+          return;
+        }
+
+        if (password.length < 6) {
+          showMessage("Password must be at least 6 characters.", "error");
+          return;
+        }
+
+        // Simulate successful signup
+        showMessage("Signup successful!", "success");
+        localStorage.setItem("user", JSON.stringify({ name, email }));
+        form.reset();
+      });
+
+      function showMessage(message, type) {
+        messageBox.textContent = message;
+        messageBox.className = `message ${type}`;
+      }
+    });
+  </script>
+
+</body>
+</html>
